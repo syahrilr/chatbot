@@ -1,26 +1,480 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ═══════════════════════════════════════════
+   LIGHT THEME
+═══════════════════════════════════════════ */
+:root {
+  --radius: 0.625rem;
+
+  /* Core */
+  --background: oklch(0.985 0 0);
+  --foreground: oklch(0.13 0.012 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.13 0.012 265);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.13 0.012 265);
+  --muted: oklch(0.968 0.003 264);
+  --muted-foreground: oklch(0.52 0.012 264);
+  --border: oklch(0.91 0.005 264);
+  --input: oklch(0.91 0.005 264);
+
+  /* Emerald brand */
+  --primary: oklch(0.42 0.13 152);
+  --primary-foreground: oklch(1 0 0);
+  --accent: oklch(0.96 0.025 152);
+  --accent-foreground: oklch(0.32 0.12 152);
+
+  /* Semantic */
+  --secondary: oklch(0.96 0.003 264);
+  --secondary-foreground: oklch(0.2 0.012 265);
+  --destructive: oklch(0.55 0.22 25);
+  --ring: oklch(0.42 0.13 152);
+
+  /* Charts */
+  --chart-1: oklch(0.55 0.18 152);
+  --chart-2: oklch(0.55 0.18 230);
+  --chart-3: oklch(0.62 0.18 52);
+  --chart-4: oklch(0.55 0.22 25);
+  --chart-5: oklch(0.55 0.18 280);
+
+  /* Sidebar specific — light theme: soft gray sidebar with visible border */
+  --sidebar: oklch(0.97 0.003 264);
+  --sidebar-foreground: oklch(0.22 0.015 265);
+  --sidebar-border: oklch(0.88 0.006 264);
+  --sidebar-accent: oklch(0.92 0.007 264);
+  --sidebar-accent-foreground: oklch(0.18 0.015 265);
+  --sidebar-primary: oklch(0.42 0.13 152);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-ring: oklch(0.42 0.13 152);
+
+  /* Custom semantic tokens */
+  --surface-raised: oklch(1 0 0);
+  --surface-overlay: oklch(0.975 0.003 264);
+  --text-primary: oklch(0.13 0.012 265);
+  --text-secondary: oklch(0.45 0.012 264);
+  --text-tertiary: oklch(0.65 0.008 264);
+  --brand-subtle: oklch(0.96 0.025 152);
+  --brand-muted: oklch(0.88 0.06 152);
+  --brand-solid: oklch(0.42 0.13 152);
+  --brand-hover: oklch(0.38 0.13 152);
+  --scrollbar-thumb: oklch(0.82 0.005 264);
+  --shadow-sm: 0 1px 2px oklch(0.13 0.012 265 / 0.06);
+  --shadow-md: 0 4px 12px oklch(0.13 0.012 265 / 0.1);
+  --shadow-lg: 0 8px 32px oklch(0.13 0.012 265 / 0.12);
+  --shadow-xl: 0 16px 48px oklch(0.13 0.012 265 / 0.15);
+}
+
+/* ═══════════════════════════════════════════
+   DARK THEME
+═══════════════════════════════════════════ */
+.dark {
+  --background: oklch(0.1 0.015 265);
+  --foreground: oklch(0.94 0.008 264);
+  --card: oklch(0.14 0.015 265);
+  --card-foreground: oklch(0.94 0.008 264);
+  --popover: oklch(0.16 0.015 265);
+  --popover-foreground: oklch(0.94 0.008 264);
+  --muted: oklch(0.18 0.015 265);
+  --muted-foreground: oklch(0.58 0.012 264);
+  --border: oklch(0.22 0.015 265);
+  --input: oklch(0.22 0.015 265);
+  --primary: oklch(0.62 0.17 152);
+  --primary-foreground: oklch(0.08 0.02 152);
+  --accent: oklch(0.22 0.04 152);
+  --accent-foreground: oklch(0.75 0.15 152);
+  --secondary: oklch(0.18 0.015 265);
+  --secondary-foreground: oklch(0.92 0.008 264);
+  --destructive: oklch(0.62 0.22 25);
+  --ring: oklch(0.62 0.17 152);
+  --chart-1: oklch(0.65 0.18 152);
+  --chart-2: oklch(0.62 0.18 230);
+  --chart-3: oklch(0.68 0.18 52);
+  --chart-4: oklch(0.62 0.22 25);
+  --chart-5: oklch(0.62 0.18 280);
+
+  /* Dark sidebar — slightly lighter than body */
+  --sidebar: oklch(0.12 0.016 265);
+  --sidebar-foreground: oklch(0.88 0.008 264);
+  --sidebar-border: oklch(0.2 0.016 265);
+  --sidebar-accent: oklch(0.2 0.02 265);
+  --sidebar-accent-foreground: oklch(0.9 0.008 264);
+  --sidebar-primary: oklch(0.62 0.17 152);
+  --sidebar-primary-foreground: oklch(0.08 0.02 152);
+  --sidebar-ring: oklch(0.62 0.17 152);
+
+  --surface-raised: oklch(0.16 0.016 265);
+  --surface-overlay: oklch(0.14 0.015 265);
+  --text-primary: oklch(0.94 0.008 264);
+  --text-secondary: oklch(0.65 0.01 264);
+  --text-tertiary: oklch(0.48 0.01 264);
+  --brand-subtle: oklch(0.2 0.04 152);
+  --brand-muted: oklch(0.28 0.08 152);
+  --brand-solid: oklch(0.62 0.17 152);
+  --brand-hover: oklch(0.66 0.17 152);
+  --scrollbar-thumb: oklch(0.28 0.01 264);
+  --shadow-sm: 0 1px 2px oklch(0 0 0 / 0.25);
+  --shadow-md: 0 4px 12px oklch(0 0 0 / 0.35);
+  --shadow-lg: 0 8px 32px oklch(0 0 0 / 0.4);
+  --shadow-xl: 0 16px 48px oklch(0 0 0 / 0.45);
+}
+
+/* ═══════════════════════════════════════════
+   BASE
+═══════════════════════════════════════════ */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "rlig" 1, "calt" 1, "cv01" 1;
   }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-dm-sans, 'DM Sans'), ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    letter-spacing: -0.01em;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+    @apply border-border;
+  }
+
+  ::selection { background: var(--brand-muted); color: var(--brand-solid); }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ═══════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════ */
+* { scrollbar-width: thin; scrollbar-color: var(--scrollbar-thumb) transparent; }
+*::-webkit-scrollbar { width: 4px; height: 4px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 99px; }
+
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+/* ═══════════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════════ */
+@keyframes msg-in-left {
+  from { opacity: 0; transform: translateY(6px) translateX(-4px); }
+  to   { opacity: 1; transform: none; }
 }
+@keyframes msg-in-right {
+  from { opacity: 0; transform: translateY(6px) translateX(4px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: translateX(100%); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes typing {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+@keyframes status-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0; }
+}
+@keyframes shimmer {
+  0% { background-position: -600px 0; }
+  100% { background-position: 600px 0; }
+}
+@keyframes sidebar-collapse {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.animate-msg-left  { animation: msg-in-left  0.3s cubic-bezier(0.16,1,0.3,1) both; }
+.animate-msg-right { animation: msg-in-right 0.3s cubic-bezier(0.16,1,0.3,1) both; }
+.animate-fade-up   { animation: fade-up  0.4s cubic-bezier(0.16,1,0.3,1) both; }
+.animate-fade-in   { animation: fade-in  0.25s ease both; }
+.animate-scale-in  { animation: scale-in 0.2s  cubic-bezier(0.16,1,0.3,1) both; }
+.animate-panel-in  { animation: panel-in 0.3s  cubic-bezier(0.16,1,0.3,1) both; }
+
+.typing-dot {
+  display: inline-block; width: 4px; height: 4px; border-radius: 50%;
+  background: currentColor;
+  animation: typing 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+
+/* ═══════════════════════════════════════════
+   FOCUS
+═══════════════════════════════════════════ */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--brand-solid); outline-offset: 2px; border-radius: 4px; }
+
+/* ═══════════════════════════════════════════
+   SIDEBAR TRANSITION
+═══════════════════════════════════════════ */
+.sidebar-transition {
+  transition: width 0.28s cubic-bezier(0.16,1,0.3,1),
+              transform 0.28s cubic-bezier(0.16,1,0.3,1),
+              opacity 0.2s ease,
+              background-color 0.2s ease,
+              border-color 0.2s ease;
+}
+.sidebar-label-transition {
+  transition: opacity 0.18s ease, width 0.18s ease;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════
+   PROSE — AI message content
+═══════════════════════════════════════════ */
+.prose {
+  color: var(--text-primary);
+  max-width: none;
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+.prose p { margin-bottom: 0.85rem; }
+.prose p:last-child { margin-bottom: 0; }
+
+.prose a { color: var(--brand-solid); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+
+.prose strong { font-weight: 660; color: var(--text-primary); }
+.prose em { color: var(--text-secondary); font-style: italic; }
+
+.prose code {
+  font-family: var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: 0.825em; font-weight: 500;
+  background: var(--muted); color: var(--text-primary);
+  padding: 0.12em 0.42em; border-radius: 4px; border: 1px solid var(--border);
+}
+
+.prose pre {
+  background: oklch(0.1 0.015 265);
+  color: oklch(0.88 0.008 264);
+  border-radius: 10px; padding: 1.25rem 1.5rem;
+  overflow-x: auto; margin: 1rem 0;
+  font-family: var(--font-dm-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: 0.8em; line-height: 1.7;
+  border: 1px solid oklch(0.22 0.015 265);
+}
+.dark .prose pre {
+  background: oklch(0.07 0.01 265);
+  border-color: oklch(0.28 0.015 265);
+}
+.prose pre code { background: none; border: none; padding: 0; }
+
+.prose h1, .prose h2, .prose h3, .prose h4 {
+  font-weight: 700; letter-spacing: -0.025em; line-height: 1.3;
+  color: var(--text-primary);
+}
+.prose h1 { font-size: 1.5em; margin-bottom: 1rem; }
+.prose h2 { font-size: 1.25em; margin-bottom: 0.75rem; margin-top: 1.5rem; }
+.prose h3 { font-size: 1.1em; margin-bottom: 0.5rem; margin-top: 1.25rem; }
+
+/* ── Lists — block-based layout (handles nested elements safely) ── */
+.prose ul,
+.prose ol {
+  margin: 0.75rem 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.prose ul { --list-indent: 1.25rem; }
+.prose ol { --list-indent: 1.5rem; counter-reset: li; }
+
+.prose ul li,
+.prose ol li {
+  position: relative;
+  padding-left: var(--list-indent);
+  padding-top: 0.2rem;
+  padding-bottom: 0.2rem;
+  color: var(--text-secondary);
+  /* Do NOT use display:flex — breaks nested block content */
+}
+
+/* Unordered bullet — absolutely positioned so it never disturbs content flow */
+.prose ul li::before {
+  content: '';
+  position: absolute;
+  left: 0.35rem;
+  top: 0.62em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand-solid);
+  flex-shrink: 0;
+}
+
+/* Ordered counter */
+.prose ol li { counter-increment: li; }
+.prose ol li::before {
+  content: counter(li);
+  position: absolute;
+  left: 0;
+  top: 0.18em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--brand-solid);
+  color: white;
+  font-size: 0.68em;
+  font-weight: 700;
+}
+
+/* Nested lists */
+.prose ul ul,
+.prose ul ol,
+.prose ol ul,
+.prose ol ol {
+  margin: 0.25rem 0;
+}
+
+/* Spacing between sibling li — but not if it's the first child */
+.prose li + li { margin-top: 0.35rem; }
+
+/* Make sure block elements inside li don't overflow */
+.prose li > *:first-child { margin-top: 0; }
+.prose li > *:last-child  { margin-bottom: 0; }
+.prose li > div,
+.prose li > p  { display: block; width: 100%; }
+.prose li > pre,
+.prose li > .code-block { max-width: 100%; overflow-x: auto; margin: 0.5rem 0; }
+.prose li > ul,
+.prose li > ol { margin-left: 0.5rem; }
+
+.prose blockquote {
+  border-left: 3px solid var(--brand-solid); background: var(--brand-subtle);
+  padding: 0.875rem 1.125rem; border-radius: 0 8px 8px 0;
+  margin: 1rem 0; color: var(--accent-foreground); font-style: italic;
+}
+
+.prose hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+
+/* Tables */
+.prose table { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); margin: 1rem 0; box-shadow: var(--shadow-sm); }
+.prose th { background: var(--muted); font-weight: 600; font-size: 0.72em; letter-spacing: 0.045em; text-transform: uppercase; color: var(--text-secondary); padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.prose td { padding: 0.6rem 1rem; font-size: 0.875em; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+.prose tbody tr:last-child td { border-bottom: none; }
+.prose tbody tr:hover td { background: var(--muted); transition: background 0.12s; }
+
+/* ═══════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════ */
+.text-balance { text-wrap: balance; }
+
+.glass {
+  background: oklch(1 0 0 / 0.8);
+  backdrop-filter: blur(16px) saturate(200%);
+  -webkit-backdrop-filter: blur(16px) saturate(200%);
+}
+.dark .glass {
+  background: oklch(0.14 0.015 265 / 0.85);
+}
+
+.shadow-brand { box-shadow: 0 4px 20px var(--brand-solid, oklch(0.42 0.13 152)) / 0.25; }
+
+.skeleton {
+  animation: shimmer 1.5s infinite;
+  background: linear-gradient(90deg, var(--muted) 25%, var(--border) 50%, var(--muted) 75%);
+  background-size: 600px 100%;
+  border-radius: 6px;
+}
+
+textarea { transition: height 0.1s ease; }
+
+/* Mobile iOS font-size fix */
+@media screen and (max-width: 768px) {
+  input[type="text"], input[type="email"], textarea { font-size: 16px; }
+}
+
+/* Prevent layout jump on scroll */
+@supports (scrollbar-gutter: stable) {
+  html { scrollbar-gutter: stable; }
+}
+
+/* ─── Table inside AI message bubble ─── */
+/* Ensure tables never force the bubble to overflow */
+.ai-bubble table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+.ai-bubble th,
+.ai-bubble td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  min-width: 80px;
+  max-width: 320px;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+.ai-bubble th:last-child,
+.ai-bubble td:last-child { border-right: none; }
+.ai-bubble tbody tr:last-child td { border-bottom: none; }
+
+/* Code inside table cells — constrained height */
+.ai-bubble td pre  { max-height: 120px; overflow: auto; margin: 4px 0; font-size: 11px; }
+.ai-bubble td code { font-size: 11px; }
