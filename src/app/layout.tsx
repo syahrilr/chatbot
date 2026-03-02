@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next'
 import { DM_Mono, DM_Sans } from 'next/font/google'
 import React from "react"
 import './globals.css'
+import { TooltipProvider } from "@/components/ui/tooltip"
 
 
 export const viewport: Viewport = {
@@ -62,7 +63,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             disableTransitionOnChange={false}
             storageKey="agrinas-theme"
           >
+           <TooltipProvider>
             {children}
+            </TooltipProvider>
           </ThemeProvider>
         </Providers>
       </body>

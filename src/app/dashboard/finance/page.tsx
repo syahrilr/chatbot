@@ -2,212 +2,147 @@
 
 import { useState } from 'react'
 import { useBudgetVariance, useCostAllocation, useCommodityPrices } from '@/hooks/use-dashboard'
-import { KPICard } from '@/components/dashboard/kpi-card'
+import { KPICard }   from '@/components/dashboard/kpi-card'
 import { ChartCard } from '@/components/dashboard/chart-card'
-import { Badge, SkeletonCard } from '@/components/dashboard/badges'
+import { SkeletonCard } from '@/components/dashboard/badges'
 import { BarChart, DonutChart } from '@/components/dashboard/charts/bar-chart'
-import { LineChart } from '@/components/dashboard/charts/line-chart'
-import { fmtCurrencyShort, fmtPercent, fmtMonthYear } from '@/lib/utils'
+import { LineChart }  from '@/components/dashboard/charts/line-chart'
+import { Badge } from '@/components/ui/badge'
+import { cn, fmtCurrencyShort, fmtPercent, fmtMonthYear } from '@/lib/utils'
 import type { BudgetVarianceItem, CostAllocation } from '@/types'
-import { Calendar, TrendingUp, AlertCircle, PieChart, DollarSign } from 'lucide-react'
+import { AlertCircle, TrendingUp, CalendarDays } from 'lucide-react'
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
 
-const COST_COLORS = ['#10b981', '#f59e0b', '#0ea5e9', '#eab308', '#64748b', '#ef4444']
+const COST_COLORS = ['#10b981','#f59e0b','#0ea5e9','#eab308','#64748b','#ef4444']
+
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
 
 export default function FinancePage() {
-  // 1. Inisialisasi Tanggal Lokal
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const now = new Date()
-    const offset = now.getTimezoneOffset() * 60000
-    const localIso = new Date(now.getTime() - offset).toISOString().slice(0, 10)
-    return localIso
-  })
+  const now = new Date()
+  const [year,  setYear]  = useState(now.getFullYear())
+  const [month, setMonth] = useState(now.getMonth() + 1)
 
-  // 2. Prepare Date Params (Extract Month/Year & Range)
-  const dateObj = new Date(selectedDate)
-  const selectedYear = dateObj.getFullYear()
-  const selectedMonth = dateObj.getMonth() + 1 // JS Month is 0-indexed
+  const startOfMonth = new Date(year, month - 1, 1).toISOString().slice(0, 10)
+  const endOfMonth   = new Date(year, month, 0).toISOString().slice(0, 10)
 
-  // Hitung awal dan akhir bulan untuk filter Cost Allocation
-  const startOfMonth = new Date(selectedYear, selectedMonth - 1, 1).toISOString().slice(0, 10)
-  const endOfMonth = new Date(selectedYear, selectedMonth, 0).toISOString().slice(0, 10)
-
-  // 3. Query Data
-  // Budget berdasarkan Tahun & Bulan spesifik
-  const { data: budgetData, isLoading: loadingBudget } = useBudgetVariance({
-    year: selectedYear,
-    month: selectedMonth
-  })
-
-  // Cost Allocation berdasarkan Range 1 Bulan penuh
-  const { data: costData } = useCostAllocation({
-    startDate: startOfMonth,
-    endDate: endOfMonth
-  })
-
-  // Harga Komoditas (Trend tidak perlu filter bulan spesifik, tetap limit 12 bulan terakhir)
-  const { data: priceData } = useCommodityPrices({ limit: 12 })
+  const { data: budgetData, isLoading } = useBudgetVariance({ year, month })
+  const { data: costData }              = useCostAllocation({ startDate: startOfMonth, endDate: endOfMonth })
+  const { data: priceData }             = useCommodityPrices({ limit: 12 })
 
   const budgets: BudgetVarianceItem[] = budgetData?.data ?? []
   const costs: CostAllocation[]       = costData?.data ?? []
   const prices: any[]                 = priceData?.data ?? []
 
-  // --- Aggregations ---
   const grandPlanned = budgets.reduce((s, b) => s + b.totalPlanned, 0)
   const grandActual  = budgets.reduce((s, b) => s + b.totalAmount, 0)
   const overallVar   = grandPlanned > 0 ? ((grandActual - grandPlanned) / grandPlanned * 100) : 0
 
-  // Chart Data: Budget vs Actual
-  const budgetChartData = budgets.map((b) => ({
+  const budgetChart = budgets.map(b => ({
     name:    b.estate.code,
     planned: b.totalPlanned / 1_000_000,
     actual:  b.totalAmount  / 1_000_000,
   }))
 
-  // Chart Data: Cost Distribution
-  const costDonutData = costs.slice(0, 6).map((c, i) => ({
+  const costDonut = costs.slice(0, 6).map((c, i) => ({
     name:  c.costType,
     value: c.sharePercent,
     color: COST_COLORS[i] ?? '#64748b',
   }))
 
-  // Chart Data: Price Trend
-  const priceTrend = prices.slice(0, 12).reverse().map((p) => ({
-    label: fmtMonthYear(p.date as string),
+  const priceTrend = prices.slice(0, 12).reverse().map(p => ({
+    label: fmtMonthYear(p.date),
     price: Number(p.priceIdr) / 1000,
   }))
 
   const latestPrice = prices[0]
+  const monthLabel  = `${MONTHS[month - 1]} ${year}`
+  const years       = Array.from({ length: 5 }, (_, i) => now.getFullYear() - 2 + i)
 
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSelectedDate(e.target.value)
-  }
-
-  // Label Bulan Terpilih (e.g., "Februari 2026")
-  const monthLabel = dateObj.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
-
-  if (loadingBudget) {
-    return (
-      <div className="space-y-6 p-1 animate-pulse">
-        <div className="grid grid-cols-4 gap-5">
-          {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
-        </div>
-        <div className="h-64 bg-slate-100 rounded-xl" />
+  if (isLoading) return (
+    <div className="space-y-6 p-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        {Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)}
       </div>
-    )
-  }
+      <div className="h-64 bg-muted rounded-2xl animate-pulse" />
+    </div>
+  )
 
   return (
     <div className="space-y-8 p-1 animate-fade-in">
 
-      {/* ── Header & Filter ────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-border/40 pb-6 gap-4">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-border pb-6">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-foreground">
-            Anggaran & Biaya
-          </h2>
-          <p className="text-muted-foreground text-sm mt-1">
-            Monitoring realisasi anggaran operasional dan varians biaya periode <b>{monthLabel}</b>.
+          <h2 className="text-2xl font-extrabold tracking-tight text-foreground leading-none">Anggaran &amp; Biaya</h2>
+          <p className="text-muted-foreground text-sm mt-2">
+            Realisasi anggaran operasional periode <strong className="text-foreground">{monthLabel}</strong>.
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-lg shadow-sm cursor-pointer hover:border-emerald-400 transition-colors group">
-            <Calendar className="w-4 h-4 text-emerald-600 group-hover:text-emerald-700" />
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={handleDateChange}
-              className="text-sm font-medium text-slate-700 bg-transparent outline-none border-none cursor-pointer w-32.5"
-            />
-          </label>
+        {/* Month/Year selectors */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 text-muted-foreground mr-1">
+            <CalendarDays className="w-4 h-4" />
+          </div>
+          <Select value={String(month)} onValueChange={v => setMonth(Number(v))}>
+            <SelectTrigger className="h-9 w-36 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {MONTHS.map((m, i) => <SelectItem key={i+1} value={String(i+1)}>{m}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={String(year)} onValueChange={v => setYear(Number(v))}>
+            <SelectTrigger className="h-9 w-24 text-sm"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
-      {/* ── KPI Cards ──────────────────────────────────────── */}
+      {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <KPICard
-          icon="💰" label="Total Anggaran Ops" color="gold"
-          value={fmtCurrencyShort(grandPlanned)} unit={`Plan ${monthLabel}`}
-        />
-        <KPICard
-          icon="📊" label="Realisasi Aktual"
-          color={overallVar > 5 ? 'red' : 'green'}
-          value={fmtCurrencyShort(grandActual)}
-          unit="Absorbed YTD"
-          trend={overallVar} trendLabel="vs plan"
-        />
-        <KPICard
-          icon="💵" label="Harga CPO Pasar" color="amber"
-          value={latestPrice ? `${(Number(latestPrice.priceIdr) / 1000).toFixed(1)}K` : '—'}
-          unit="IDR/kg saat ini"
-        />
-        <KPICard
-          icon="📈" label="Variance Overall"
-          color={overallVar > 0 ? 'red' : 'green'}
+        <KPICard icon="💰" label="Total Anggaran"  color="gold"
+          value={fmtCurrencyShort(grandPlanned)} unit={`Plan ${monthLabel}`} />
+        <KPICard icon="📊" label="Realisasi Aktual" color={overallVar > 5 ? 'red' : 'green'}
+          value={fmtCurrencyShort(grandActual)} unit="Absorbed" trend={overallVar} trendLabel="vs plan" />
+        <KPICard icon="💵" label="Harga CPO Pasar" color="amber"
+          value={latestPrice ? `${(Number(latestPrice.priceIdr)/1000).toFixed(1)}K` : '—'} unit="IDR/kg" />
+        <KPICard icon="📈" label="Variance Overall" color={overallVar > 0 ? 'red' : 'green'}
           value={`${overallVar > 0 ? '+' : ''}${overallVar.toFixed(1)}%`}
-          unit={overallVar > 0 ? 'Over Budget' : 'Under Budget'}
-        />
+          unit={overallVar > 0 ? 'Over Budget' : 'Under Budget'} />
       </div>
 
-      {/* ── Charts Row ─────────────────────────────────────── */}
+      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-
-        {/* Budget vs Actual Bar Chart */}
-        <ChartCard
-          title={`Realisasi Anggaran: ${monthLabel}`}
-          subtitle="Perbandingan Plan vs Actual per Estate (Juta IDR)"
+        <ChartCard title={`Realisasi Anggaran — ${monthLabel}`}
+          subtitle="Plan vs Actual per Estate (Juta IDR)"
           badge={overallVar > 5 ? 'Over Budget' : 'On Track'}
           badgeVariant={overallVar > 5 ? 'red' : 'green'}
-          className="lg:col-span-2"
-        >
-          <div className="pt-4 h-70">
-            {budgetChartData.length > 0 ? (
-              <BarChart
-                data={budgetChartData}
-                xKey="name"
-                height={260}
-                bars={[
-                  { key: 'planned', label: 'Anggaran', color: '#cbd5e1' }, // Slate-300
-                  { key: 'actual',  label: 'Realisasi', color: '#0ea5e9' }, // Sky-500
-                ]}
-              />
-            ) : (
-              <div className="h-full flex items-center justify-center text-slate-400 text-sm italic">
-                Belum ada data anggaran untuk periode ini
-              </div>
-            )}
+          className="lg:col-span-2">
+          <div className="h-72">
+            {budgetChart.length > 0
+              ? <BarChart data={budgetChart} xKey="name" height={268}
+                  bars={[{ key: 'planned', label: 'Anggaran', color: '#94a3b8' }, { key: 'actual', label: 'Realisasi', color: '#0ea5e9' }]} />
+              : <EmptyState label="Belum ada data anggaran untuk periode ini" />}
           </div>
         </ChartCard>
 
-        {/* Cost Allocation Donut */}
-        <ChartCard
-          title="Komposisi Biaya"
-          subtitle={`Breakdown ${monthLabel}`}
-        >
-          <div className="flex flex-col h-full">
-            <div className="h-50 w-full relative my-2">
-              {costDonutData.length > 0 ? (
-                <DonutChart
-                  data={costDonutData}
-                  height={200}
-                  innerLabel="Cost"
-                  innerSub="Structure"
-                />
-              ) : (
-                <div className="h-full flex items-center justify-center text-slate-400 text-sm italic">
-                  No Data
-                </div>
-              )}
+        <ChartCard title="Komposisi Biaya" subtitle={`Breakdown ${monthLabel}`}>
+          <div className="h-72 flex flex-col">
+            <div className="flex-1 min-h-0">
+              {costDonut.length > 0
+                ? <DonutChart data={costDonut} height={180} innerLabel="Cost" innerSub="Structure" />
+                : <EmptyState label="No Data" />}
             </div>
-            {/* Custom Legend */}
-            <div className="grid grid-cols-2 gap-x-2 gap-y-1 pt-2 border-t border-slate-100">
-              {costDonutData.map((item, i) => (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 pt-3 border-t border-border mt-auto">
+              {costDonut.map((item, i) => (
                 <div key={i} className="flex items-center justify-between text-[10px]">
                   <div className="flex items-center gap-1.5 overflow-hidden">
-                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="truncate text-slate-600">{item.name}</span>
+                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                    <span className="truncate text-muted-foreground">{item.name}</span>
                   </div>
-                  <span className="font-bold text-slate-700">{item.value}%</span>
+                  <span className="font-bold text-foreground font-mono ml-1">{item.value}%</span>
                 </div>
               ))}
             </div>
@@ -215,60 +150,58 @@ export default function FinancePage() {
         </ChartCard>
       </div>
 
-      {/* ── Price Trend ────────────────────────────────────── */}
+      {/* Price trend */}
       {priceTrend.length > 0 && (
-        <ChartCard title="Tren Harga Komoditas (12 Bulan)" subtitle="Pergerakan harga pasar CPO (IDR Ribu/Kg)">
-          <div className="pt-4 h-60">
-            <LineChart
-              data={priceTrend}
-              xKey="label"
-              lines={[{ key: 'price', label: 'Harga CPO (IDR rb/kg)', color: '#d97706' }]} // Amber-600
-              height={220}
-            />
+        <ChartCard title="Tren Harga Komoditas (12 Bulan)"
+          subtitle="Pergerakan harga pasar CPO (IDR Ribu/Kg)"
+          badge="Market Price" badgeVariant="amber"
+          headerRight={
+            <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400 font-mono font-semibold">
+              <TrendingUp className="w-3.5 h-3.5" />
+              {latestPrice ? `${(Number(latestPrice.priceIdr)/1000).toFixed(1)}K` : '—'}
+            </div>
+          }>
+          <div className="h-64">
+            <LineChart data={priceTrend} xKey="label" height={240}
+              lines={[{ key: 'price', label: 'Harga CPO (IDR rb/kg)', color: '#d97706' }]} />
           </div>
         </ChartCard>
       )}
 
-      {/* ── Detail Table ───────────────────────────────────── */}
-      <ChartCard
-        title={`Detail Varians Anggaran: ${monthLabel}`}
-        subtitle="Analisis deviasi anggaran bulan terpilih"
-        className="overflow-hidden"
-      >
-        <div className="mt-2 -mx-6 -mb-6">
+      {/* Budget detail table */}
+      <ChartCard title={`Detail Varians Anggaran — ${monthLabel}`}
+        subtitle="Analisis deviasi anggaran bulan terpilih" className="overflow-hidden">
+        <div className="-mx-5 -mb-5 mt-2">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm whitespace-nowrap">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500 font-semibold font-mono">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/50 border-b border-border">
                 <tr>
-                  <th className="px-6 py-4">Nama Estate</th>
-                  <th className="px-6 py-4 text-right">Anggaran (Rp)</th>
-                  <th className="px-6 py-4 text-right">Realisasi (Rp)</th>
-                  <th className="px-6 py-4 text-right">Varians (Rp)</th>
-                  <th className="px-6 py-4 text-right">Varians (%)</th>
-                  <th className="px-6 py-4 text-center">Status</th>
+                  {['Nama Estate','Anggaran (Rp)','Realisasi (Rp)','Varians (Rp)','Varians (%)','Status'].map((h, i) => (
+                    <th key={i} className={cn(
+                      'px-5 py-3.5 text-[10px] font-bold uppercase tracking-widest text-muted-foreground font-mono whitespace-nowrap',
+                      i >= 1 && i <= 4 ? 'text-right' : i === 5 ? 'text-center' : ''
+                    )}>{h}</th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {budgets.map((b) => (
-                  <tr key={b.estate.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-6 py-4 font-medium text-slate-700">{b.estate.name}</td>
-                    <td className="px-6 py-4 text-right text-slate-600 font-mono text-xs">
-                      {fmtCurrencyShort(b.totalPlanned)}
-                    </td>
-                    <td className="px-6 py-4 text-right font-semibold text-slate-800 font-mono text-xs">
-                      {fmtCurrencyShort(b.totalAmount)}
-                    </td>
-                    <td className={`px-6 py-4 text-right font-mono text-xs font-bold ${b.variance > 0 ? 'text-red-500' : 'text-emerald-600'}`}>
+              <tbody className="divide-y divide-border">
+                {budgets.map(b => (
+                  <tr key={b.estate.id} className="hover:bg-muted/40 transition-colors">
+                    <td className="px-5 py-4 font-medium text-foreground whitespace-nowrap">{b.estate.name}</td>
+                    <td className="px-5 py-4 text-right font-mono text-xs text-muted-foreground">{fmtCurrencyShort(b.totalPlanned)}</td>
+                    <td className="px-5 py-4 text-right font-mono text-xs font-semibold text-foreground">{fmtCurrencyShort(b.totalAmount)}</td>
+                    <td className={cn('px-5 py-4 text-right font-mono text-xs font-bold', b.variance > 0 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400')}>
                       {b.variance > 0 ? '+' : ''}{fmtCurrencyShort(b.variance)}
                     </td>
-                    <td className={`px-6 py-4 text-right font-mono text-xs font-bold ${b.variancePercent > 0 ? 'text-red-500' : 'text-emerald-600'}`}>
+                    <td className={cn('px-5 py-4 text-right font-mono text-xs font-bold', b.variancePercent > 0 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400')}>
                       {b.variancePercent > 0 ? '+' : ''}{fmtPercent(b.variancePercent)}
                     </td>
-                    <td className="px-6 py-4 text-center">
-                      <Badge
-                        color={b.status === 'OVER_BUDGET' ? 'red' : 'green'}
-                        dot
-                      >
+                    <td className="px-5 py-4 text-center">
+                      <Badge variant="outline" className={cn('text-[10px] font-mono gap-1',
+                        b.status === 'OVER_BUDGET'
+                          ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-800'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800')}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
                         {b.status === 'OVER_BUDGET' ? 'Over Budget' : 'On Budget'}
                       </Badge>
                     </td>
@@ -276,10 +209,10 @@ export default function FinancePage() {
                 ))}
                 {budgets.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-slate-400 italic">
-                      <div className="flex flex-col items-center gap-2">
-                        <AlertCircle className="w-8 h-8 text-slate-300" />
-                        <span>Belum ada data anggaran untuk periode {monthLabel}</span>
+                    <td colSpan={6} className="px-5 py-14 text-center">
+                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                        <AlertCircle className="w-8 h-8 opacity-20" />
+                        <span className="text-sm italic">Belum ada data anggaran untuk periode {monthLabel}</span>
                       </div>
                     </td>
                   </tr>
@@ -291,4 +224,8 @@ export default function FinancePage() {
       </ChartCard>
     </div>
   )
+}
+
+function EmptyState({ label }: { label: string }) {
+  return <div className="h-full flex items-center justify-center text-muted-foreground text-sm italic">{label}</div>
 }

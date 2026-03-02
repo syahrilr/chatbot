@@ -1,144 +1,174 @@
 'use client'
 
 import {
-  BarChart as ReBarChart,
+  BarChart as RechartsBarChart,
   Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
-  Cell,
   ResponsiveContainer,
+  Cell,
   PieChart,
   Pie,
-  Sector,
+  Label,
 } from 'recharts'
-import { useState } from 'react'
+import { useTheme } from 'next-themes'
 
-// ── Custom Tooltip untuk Bar Chart & Donut Chart ────────────────
-const CustomTooltip = ({ active, payload, label, suffix = '' }: any) => {
-  if (active && payload && payload.length) {
-    const data = payload[0]
-    return (
-      <div className="bg-white/95 border border-slate-200 shadow-xl rounded-xl p-3 text-xs backdrop-blur-md z-50">
-        <div className="font-semibold text-slate-700 mb-1">
-          {data.name}
-        </div>
-        <div className="flex items-center gap-2">
-          <span
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: data.fill }}
-          />
-          <span className="font-mono text-slate-600 font-medium">
-            {typeof data.value === 'number' ? data.value.toLocaleString('id-ID') : data.value}
-            {suffix}
+// ── Shared tooltip style ────────────────────────────────────────────────
+interface TooltipProps {
+  active?: boolean
+  payload?: { name: string; value: number; color: string }[]
+  label?: string
+}
+
+function ChartTooltip({ active, payload, label }: TooltipProps) {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="rounded-xl border border-border bg-popover px-3 py-2 shadow-xl text-xs min-w-30">
+      {label && (
+        <p className="font-semibold text-foreground mb-1.5 border-b border-border pb-1.5">{label}</p>
+      )}
+      {payload.map(entry => (
+        <div key={entry.name} className="flex items-center justify-between gap-4 py-0.5">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-sm shrink-0" style={{ backgroundColor: entry.color }} />
+            <span className="text-muted-foreground">{entry.name}</span>
+          </div>
+          <span className="font-mono font-bold text-foreground">
+            {typeof entry.value === 'number'
+              ? entry.value.toLocaleString('id-ID', { maximumFractionDigits: 2 })
+              : entry.value}
           </span>
         </div>
-      </div>
-    )
-  }
-  return null
-}
-
-// ── Bar Chart ────────────────────────────────────────────────
-interface DataBar {
-  key:    string
-  label:  string
-  color:  string
-}
-
-interface BarChartProps {
-  data:         Record<string, unknown>[]
-  bars:         DataBar[]
-  xKey:         string
-  height?:      number
-  stacked?:     boolean
-  tickFormat?:  (v: unknown) => string
-  colorByValue?: string
-}
-
-export function BarChart({ data, bars, xKey, height = 200, stacked, tickFormat, colorByValue }: BarChartProps) {
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <ReBarChart data={data} margin={{ top: 10, right: 10, bottom: 0, left: -20 }} barGap={4}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-        <XAxis
-          dataKey={xKey}
-          tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'var(--font-mono)' }}
-          tickLine={false}
-          axisLine={{ stroke: '#e2e8f0' }}
-          tickFormatter={tickFormat}
-        />
-        <YAxis
-          tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'var(--font-mono)' }}
-          tickLine={false}
-          axisLine={false}
-        />
-        <Tooltip content={<CustomTooltip />} cursor={{ fill: '#f8fafc' }} />
-        {bars.length > 1 && (
-          <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: '#64748b', paddingTop: '10px' }} />
-        )}
-        {bars.map((b) => (
-          <Bar
-            key={b.key}
-            dataKey={b.key}
-            name={b.label}
-            fill={b.color}
-            radius={[4, 4, 0, 0]}
-            stackId={stacked ? 'a' : undefined}
-          >
-            {colorByValue === b.key &&
-              data.map((entry, idx) => {
-                const v = Number(entry[colorByValue] ?? 0)
-                const fill = v >= 2.5 ? '#22c55e' : v >= 2.0 ? '#f59e0b' : '#ef4444'
-                return <Cell key={idx} fill={fill} />
-              })}
-          </Bar>
-        ))}
-      </ReBarChart>
-    </ResponsiveContainer>
+      ))}
+    </div>
   )
 }
 
-// ── Donut Chart (Improved) ──────────────────────────────────
-interface DonutSlice { name: string; value: number; color: string }
-
-interface DonutChartProps {
-  data:    DonutSlice[]
-  height?: number
-  innerLabel?: string
-  innerSub?:   string
-  showLegend?: boolean // Opsional: Matikan legend default jika sudah bikin custom
-}
-
-const renderActiveShape = (props: any) => {
-  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props
+// ── AXIS TICK ─────────────────────────────────────────────────────────
+function AxisTick({ x, y, payload, angle = 0 }: any) {
   return (
-    <g>
-      <Sector
-        cx={cx} cy={cy}
-        innerRadius={innerRadius}
-        outerRadius={outerRadius + 6} // Efek membesar saat hover
-        startAngle={startAngle}
-        endAngle={endAngle}
-        fill={fill}
-      />
-      <Sector
-        cx={cx} cy={cy}
-        startAngle={startAngle}
-        endAngle={endAngle}
-        innerRadius={innerRadius - 2}
-        outerRadius={innerRadius}
-        fill={fill}
-        fillOpacity={0.2} // Efek glow di dalam
-      />
+    <g transform={`translate(${x},${y})`}>
+      <text
+        x={0} y={0}
+        dy={angle !== 0 ? -4 : 4}
+        textAnchor={angle !== 0 ? 'end' : 'middle'}
+        fill="hsl(var(--muted-foreground))"
+        fontSize={10}
+        fontFamily="var(--font-mono, monospace)"
+        transform={angle ? `rotate(${angle})` : undefined}
+      >
+        {payload.value}
+      </text>
     </g>
   )
 }
 
-export function DonutChart({ data, height = 200, innerLabel, innerSub, showLegend = false }: DonutChartProps) {
-  const [activeIdx, setActiveIdx] = useState<number | undefined>()
+// ────────────────────────────────────────────────────────────────────────
+// BAR CHART
+// ────────────────────────────────────────────────────────────────────────
+interface BarDef {
+  key:    string
+  label:  string
+  color:  string
+  radius?: number
+}
+
+interface BarChartProps {
+  data:     Record<string, any>[]
+  xKey:     string
+  bars:     BarDef[]
+  height?:  number
+  /** Rotate X-axis labels if data is dense */
+  rotateX?: boolean
+}
+
+export function BarChart({ data, xKey, bars, height = 260, rotateX = false }: BarChartProps) {
+  // Auto-rotate when there are many items
+  const shouldRotate = rotateX || data.length > 6
+
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <RechartsBarChart
+        data={data}
+        margin={{ top: 4, right: 8, left: 0, bottom: shouldRotate ? 32 : 8 }}
+        barCategoryGap="30%"
+        barGap={4}
+      >
+        <CartesianGrid
+          strokeDasharray="3 3"
+          stroke="hsl(var(--border))"
+          vertical={false}
+          opacity={0.6}
+        />
+        <XAxis
+          dataKey={xKey}
+          tick={shouldRotate
+            ? (props) => <AxisTick {...props} angle={-35} />
+            : { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+          tickLine={false}
+          axisLine={{ stroke: 'hsl(var(--border))', strokeOpacity: 0.5 }}
+          interval={0}
+        />
+        <YAxis
+          tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+          tickLine={false}
+          axisLine={false}
+          width={44}
+          tickFormatter={v =>
+            v >= 1_000_000 ? `${(v/1_000_000).toFixed(1)}M`
+            : v >= 1_000 ? `${(v/1_000).toFixed(0)}K`
+            : v.toLocaleString('id-ID')
+          }
+        />
+        <Tooltip content={<ChartTooltip />} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.5 }} />
+        {bars.length > 1 && (
+          <Legend
+            wrapperStyle={{
+              fontSize: 11,
+              fontFamily: 'var(--font-mono)',
+              paddingTop: 12,
+              color: 'hsl(var(--muted-foreground))',
+            }}
+            iconType="square"
+            iconSize={8}
+          />
+        )}
+        {bars.map(bar => (
+          <Bar
+            key={bar.key}
+            dataKey={bar.key}
+            name={bar.label}
+            fill={bar.color}
+            radius={[bar.radius ?? 4, bar.radius ?? 4, 0, 0]}
+            maxBarSize={48}
+          />
+        ))}
+      </RechartsBarChart>
+    </ResponsiveContainer>
+  )
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// DONUT CHART
+// ────────────────────────────────────────────────────────────────────────
+interface DonutItem {
+  name:  string
+  value: number
+  color: string
+}
+
+interface DonutChartProps {
+  data:       DonutItem[]
+  height?:    number
+  innerLabel: string
+  innerSub?:  string
+}
+
+export function DonutChart({ data, height = 200, innerLabel, innerSub }: DonutChartProps) {
+  const total = data.reduce((s, d) => s + d.value, 0)
 
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -147,53 +177,81 @@ export function DonutChart({ data, height = 200, innerLabel, innerSub, showLegen
           data={data}
           cx="50%"
           cy="50%"
-          innerRadius={65} // Dibuat lebih tipis agar elegan
-          outerRadius={85}
-          paddingAngle={3}
+          innerRadius="60%"
+          outerRadius="82%"
+          paddingAngle={data.length > 1 ? 2 : 0}
           dataKey="value"
-          activeIndex={activeIdx}
-          activeShape={renderActiveShape}
-          onMouseEnter={(_, idx) => setActiveIdx(idx)}
-          onMouseLeave={() => setActiveIdx(undefined)}
-          isAnimationActive={true}
+          startAngle={90}
+          endAngle={-270}
+          strokeWidth={0}
         >
-          {data.map((entry, idx) => (
-            <Cell
-              key={`cell-${idx}`}
-              fill={entry.color}
-              strokeWidth={0}
-              style={{ outline: 'none' }} // Hilangkan outline biru saat klik
-            />
+          {data.map((entry, index) => (
+            <Cell key={index} fill={entry.color} opacity={0.9} />
           ))}
-        </Pie>
-
-        {/* Gunakan Custom Tooltip yang bersih */}
-        <Tooltip content={<CustomTooltip suffix=" Kg" />} />
-
-        {showLegend && (
-          <Legend
-            layout="vertical"
-            align="right"
-            verticalAlign="middle"
-            iconType="circle"
-            iconSize={8}
-            wrapperStyle={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: '#64748b' }}
+          <Label
+            content={({ viewBox }) => {
+              if (!viewBox || !('cx' in viewBox) || !('cy' in viewBox)) return null
+              const { cx, cy } = viewBox as { cx: number; cy: number }
+              return (
+                <g>
+                  <text
+                    x={cx} y={cy - 6}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fill="hsl(var(--foreground))"
+                    fontSize={18}
+                    fontWeight={800}
+                    fontFamily="var(--font-heading, sans-serif)"
+                  >
+                    {innerLabel}
+                  </text>
+                  {innerSub && (
+                    <text
+                      x={cx} y={cy + 14}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fill="hsl(var(--muted-foreground))"
+                      fontSize={10}
+                      fontFamily="var(--font-mono, monospace)"
+                      fontWeight={500}
+                    >
+                      {innerSub}
+                    </text>
+                  )}
+                </g>
+              )
+            }}
           />
-        )}
+        </Pie>
+        <Tooltip
+          content={({ active, payload }) => {
+            if (!active || !payload?.length) return null
+            const d = payload[0]
 
-        {/* Label Tengah */}
-        {innerLabel && (
-          <text x="50%" y="48%" textAnchor="middle" dominantBaseline="central">
-            <tspan x="50%" dy="0" className="fill-slate-700 text-xl font-bold font-display tracking-tight">
-              {innerLabel}
-            </tspan>
-            {innerSub && (
-              <tspan x="50%" dy="18" className="fill-slate-400 text-[10px] font-mono uppercase tracking-widest">
-                {innerSub}
-              </tspan>
-            )}
-          </text>
-        )}
+            // FIX: Validasi d.value menjadi number
+            const val = typeof d.value === 'number' ? d.value : 0
+            const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0'
+
+            return (
+              <div className="rounded-xl border border-border bg-popover px-3 py-2 shadow-xl text-xs">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: d.payload.color }} />
+                  <span className="font-semibold text-foreground">{d.name}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">Nilai</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {val.toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-muted-foreground">Share</span>
+                  <span className="font-mono font-bold text-foreground">{pct}%</span>
+                </div>
+              </div>
+            )
+          }}
+        />
       </PieChart>
     </ResponsiveContainer>
   )

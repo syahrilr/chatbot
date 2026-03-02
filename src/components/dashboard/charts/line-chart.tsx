@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  LineChart as ReLineChart,
+  LineChart as RechartsLineChart,
   Line,
   XAxis,
   YAxis,
@@ -9,77 +9,184 @@ import {
   Tooltip,
   Legend,
   ResponsiveContainer,
+  ReferenceLine,
 } from 'recharts'
 
-interface DataLine {
-  key:    string
-  label:  string
-  color:  string
-  dashed?: boolean
-  yAxisId?: string
+// ── Tooltip ────────────────────────────────────────────────────────────
+interface TooltipProps {
+  active?:  boolean
+  payload?: { name: string; value: number; color: string; dataKey: string }[]
+  label?:   string
 }
 
+function ChartTooltip({ active, payload, label }: TooltipProps) {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="rounded-xl border border-border bg-popover px-3 py-2.5 shadow-xl text-xs min-w-35">
+      {label && (
+        <p className="font-semibold text-foreground mb-2 pb-1.5 border-b border-border">{label}</p>
+      )}
+      {payload.map(entry => (
+        <div key={entry.dataKey} className="flex items-center justify-between gap-4 py-0.5">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+            <span className="text-muted-foreground">{entry.name}</span>
+          </div>
+          <span className="font-mono font-bold text-foreground">
+            {typeof entry.value === 'number'
+              ? entry.value.toLocaleString('id-ID', { maximumFractionDigits: 2 })
+              : entry.value}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ── Custom Dot ─────────────────────────────────────────────────────────
+function CustomDot(props: any) {
+  const { cx, cy, stroke, r = 4 } = props
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={r + 3} fill={stroke} opacity={0.15} />
+      <circle cx={cx} cy={cy} r={r} fill={stroke} stroke="hsl(var(--background))" strokeWidth={2} />
+    </g>
+  )
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// LINE DEF
+// ────────────────────────────────────────────────────────────────────────
+export interface LineDef {
+  key:      string
+  label:    string
+  color:    string
+  yAxisId?: 'left' | 'right'
+  dashed?:  boolean
+}
+
+// ────────────────────────────────────────────────────────────────────────
+// LINE CHART
+// ────────────────────────────────────────────────────────────────────────
 interface LineChartProps {
-  data:        Record<string, unknown>[]
-  lines:       DataLine[]
-  xKey:        string
-  height?:     number
-  yAxisRight?: boolean   // enable second Y axis
-  tickFormat?: (v: unknown) => string
+  data:         Record<string, any>[]
+  xKey:         string
+  lines:        LineDef[]
+  height?:      number
+  yAxisRight?:  boolean
+  /** Optional horizontal reference line (e.g. target value) */
+  refLine?:     { value: number; label: string; color?: string }
 }
 
-const TOOLTIP_STYLE = {
-  background: '#141e15',
-  border:     '1px solid #253527',
-  borderRadius: 8,
-  fontSize: 11,
-  fontFamily: 'var(--font-mono)',
-}
+export function LineChart({
+  data,
+  xKey,
+  lines,
+  height = 260,
+  yAxisRight = false,
+  refLine,
+}: LineChartProps) {
+  const hasRight = yAxisRight && lines.some(l => l.yAxisId === 'right')
 
-export function LineChart({ data, lines, xKey, height = 200, yAxisRight, tickFormat }: LineChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <ReLineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#1e2e1f" vertical={false} />
+      <RechartsLineChart
+        data={data}
+        margin={{ top: 8, right: hasRight ? 40 : 8, left: 0, bottom: 8 }}
+      >
+        {/* Subtle grid */}
+        <CartesianGrid
+          strokeDasharray="3 3"
+          stroke="hsl(var(--border))"
+          vertical={false}
+          opacity={0.6}
+        />
+
         <XAxis
           dataKey={xKey}
-          tick={{ fill: '#6b8f6b', fontSize: 10, fontFamily: 'var(--font-mono)' }}
+          tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
           tickLine={false}
-          axisLine={{ stroke: '#1e2e1f' }}
-          tickFormatter={tickFormat}
+          axisLine={{ stroke: 'hsl(var(--border))', strokeOpacity: 0.4 }}
+          interval="preserveStartEnd"
+          minTickGap={32}
         />
+
+        {/* Left Y axis */}
         <YAxis
           yAxisId="left"
-          tick={{ fill: '#6b8f6b', fontSize: 10, fontFamily: 'var(--font-mono)' }}
+          orientation="left"
+          tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
           tickLine={false}
           axisLine={false}
+          width={44}
+          tickFormatter={v =>
+            v >= 1_000_000 ? `${(v/1_000_000).toFixed(1)}M`
+            : v >= 1_000 ? `${(v/1_000).toFixed(0)}K`
+            : v
+          }
         />
-        {yAxisRight && (
+
+        {/* Optional right Y axis */}
+        {hasRight && (
           <YAxis
             yAxisId="right"
             orientation="right"
-            tick={{ fill: '#6b8f6b', fontSize: 10, fontFamily: 'var(--font-mono)' }}
+            tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
             tickLine={false}
             axisLine={false}
+            width={36}
           />
         )}
-        <Tooltip contentStyle={TOOLTIP_STYLE} />
-        <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: '#a3c4a3' }} />
-        {lines.map((l) => (
+
+        <Tooltip content={<ChartTooltip />} />
+
+        {lines.length > 1 && (
+          <Legend
+            wrapperStyle={{
+              fontSize: 11,
+              fontFamily: 'var(--font-mono)',
+              paddingTop: 10,
+              color: 'hsl(var(--muted-foreground))',
+            }}
+            iconType="circle"
+            iconSize={6}
+          />
+        )}
+
+        {/* Reference line */}
+        {refLine && (
+          <ReferenceLine
+            yAxisId="left"
+            y={refLine.value}
+            stroke={refLine.color ?? '#ef4444'}
+            strokeDasharray="5 3"
+            strokeWidth={1.5}
+            label={{
+              value: refLine.label,
+              position: 'insideTopRight',
+              fontSize: 9,
+              fill: refLine.color ?? '#ef4444',
+              fontFamily: 'var(--font-mono)',
+            }}
+          />
+        )}
+
+        {lines.map(line => (
           <Line
-            key={l.key}
+            key={line.key}
             type="monotone"
-            dataKey={l.key}
-            name={l.label}
-            stroke={l.color}
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4, fill: l.color }}
-            strokeDasharray={l.dashed ? '5 3' : undefined}
-            yAxisId={l.yAxisId ?? 'left'}
+            dataKey={line.key}
+            name={line.label}
+            stroke={line.color}
+            yAxisId={line.yAxisId ?? 'left'}
+            strokeWidth={2.5}
+            dot={<CustomDot />}
+            activeDot={{ r: 6, strokeWidth: 2, stroke: 'hsl(var(--background))' }}
+            strokeDasharray={line.dashed ? '5 3' : undefined}
+            connectNulls
           />
         ))}
-      </ReLineChart>
+      </RechartsLineChart>
     </ResponsiveContainer>
   )
 }

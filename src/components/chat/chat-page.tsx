@@ -15,6 +15,8 @@ import type { ReportRequest } from '@/lib/report-api';
 import { FileText, Loader2, LoaderCircle, Menu, Sparkles, LayoutGrid } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Button } from '../ui/button';
+import { useRouter } from 'next/navigation';
 
 interface Message {
   id: string;
@@ -33,58 +35,39 @@ const CONFIG = {
 const generateSessionId = () =>
   `sess_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
-// ── 🆕 Parser: deteksi intent generate report dari pesan chat ────────────────
-// Jika AI atau user menyebut "generate report", parse parameternya untuk pre-fill form
 function parseReportIntent(content: string): Partial<ReportRequest> | null {
   const lower = content.toLowerCase();
-
-  // Deteksi tipe
   const typeMap: Record<string, ReportRequest['reportType']> = {
-    'eksekutif':    'EXECUTIVE_MONTHLY',
-    'executive':    'EXECUTIVE_MONTHLY',
-    'estate':       'ESTATE_OPERATIONAL',
-    'operasional':  'ESTATE_OPERATIONAL',
-    'mill':         'MILL_PERFORMANCE',
-    'pabrik':       'MILL_PERFORMANCE',
-    'supply chain': 'SUPPLY_CHAIN_AUDIT',
-    'logistik':     'SUPPLY_CHAIN_AUDIT',
-    'keuangan':     'FINANCIAL_REVIEW',
-    'financial':    'FINANCIAL_REVIEW',
-    'sentinel':     'SENTINEL_DIGEST',
-    'terpadu':      'INTEGRATED_FULL',
-    'integrated':   'INTEGRATED_FULL',
+    'eksekutif': 'EXECUTIVE_MONTHLY', 'executive': 'EXECUTIVE_MONTHLY',
+    'estate': 'ESTATE_OPERATIONAL', 'operasional': 'ESTATE_OPERATIONAL',
+    'mill': 'MILL_PERFORMANCE', 'pabrik': 'MILL_PERFORMANCE',
+    'supply chain': 'SUPPLY_CHAIN_AUDIT', 'logistik': 'SUPPLY_CHAIN_AUDIT',
+    'keuangan': 'FINANCIAL_REVIEW', 'financial': 'FINANCIAL_REVIEW',
+    'sentinel': 'SENTINEL_DIGEST', 'terpadu': 'INTEGRATED_FULL', 'integrated': 'INTEGRATED_FULL',
   };
-
   const keywords = ['laporan', 'report', 'generate', 'buat laporan', 'buatkan laporan'];
-  const hasReportIntent = keywords.some(k => lower.includes(k));
-  if (!hasReportIntent) return null;
-
+  if (!keywords.some(k => lower.includes(k))) return null;
   let reportType: ReportRequest['reportType'] = 'EXECUTIVE_MONTHLY';
   for (const [keyword, type] of Object.entries(typeMap)) {
     if (lower.includes(keyword)) { reportType = type; break; }
   }
-
-  // Parse estate/mill/region ID dari pesan jika disebut
-  const estateMatch  = content.match(/estate[-\s]?(?:id[:\s]*)?([\w-]+)/i);
-  const millMatch    = content.match(/mill[-\s]?(?:id[:\s]*)?([\w-]+)/i);
-  const regionMatch  = content.match(/region[-\s]?(?:id[:\s]*)?([\w-]+)/i);
-
+  const estateMatch = content.match(/estate[-\s]?(?:id[:\s]*)?[\w-]+/i);
+  const millMatch   = content.match(/mill[-\s]?(?:id[:\s]*)?[\w-]+/i);
+  const regionMatch = content.match(/region[-\s]?(?:id[:\s]*)?[\w-]+/i);
   return {
     reportType,
-    estateId: estateMatch?.[1]  || undefined,
-    millId:   millMatch?.[1]    || undefined,
-    regionId: regionMatch?.[1]  || undefined,
+    estateId: estateMatch?.[1] || undefined,
+    millId:   millMatch?.[1]   || undefined,
+    regionId: regionMatch?.[1] || undefined,
   };
 }
 
-/* ── Inner page ── */
 function ChatPageInner({ userId }: { userId: string }) {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
-  const [currentSessionId, setCurrentSessionId] = useState('');
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
-
+  const [messages, setMessages]                   = useState<Message[]>([]);
+  const [isLoading, setIsLoading]                 = useState(false);
+  const [isHistoryLoading, setIsHistoryLoading]   = useState(false);
+  const [currentSessionId, setCurrentSessionId]   = useState('');
+  const [sessions, setSessions]                   = useState<ChatSession[]>([]);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed]   = useState(false);
   const [isAlertPanelOpen, setIsAlertPanelOpen]       = useState(false);
@@ -93,23 +76,19 @@ function ChatPageInner({ userId }: { userId: string }) {
 
   const messagesEndRef       = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const router               = useRouter();
 
-  /* ── Init ── */
   useEffect(() => {
     initializeChat();
     const handler = () => setIsAlertPanelOpen(true);
     window.addEventListener('open-alert-panel', handler);
-
     const reportHandler = (e: Event) => {
       const detail = (e as CustomEvent).detail as Partial<ReportRequest> | undefined;
-      setReportInitial(detail);
-      setIsReportPanelOpen(true);
+      setReportInitial(detail); setIsReportPanelOpen(true);
     };
     window.addEventListener('open-report-panel', reportHandler);
-
     const saved = localStorage.getItem('agrinas_sidebar_collapsed');
     if (saved === 'true') setIsSidebarCollapsed(true);
-
     return () => {
       window.removeEventListener('open-alert-panel', handler);
       window.removeEventListener('open-report-panel', reportHandler);
@@ -123,7 +102,6 @@ function ChatPageInner({ userId }: { userId: string }) {
     });
   };
 
-  /* ── Session management ── */
   const initializeChat = async () => {
     await fetchSessionList();
     const active = localStorage.getItem('agrinas_active_session_id');
@@ -133,19 +111,19 @@ function ChatPageInner({ userId }: { userId: string }) {
 
   const fetchSessionList = async () => {
     try {
-      const res = await fetch(CONFIG.SESSION_LIST_URL);
+      const res  = await fetch(CONFIG.SESSION_LIST_URL);
       if (!res.ok) throw new Error('Failed');
       const data = await res.json();
-      const raw = Array.isArray(data) ? data : (data.data || []);
+      const raw  = Array.isArray(data) ? data : (data.data || []);
       const mapped: ChatSession[] = raw
         .filter((s: any) => {
           const sid = s.session_id || '';
           return !['system_', 'toast_', 'alert_', 'panel_'].some(p => sid.startsWith(p));
         })
         .map((s: any) => ({
-          id: s.session_id,
+          id:    s.session_id,
           title: s.messages?.find((m: any) => m.isUser)?.content?.substring(0, 40) || 'Percakapan Baru',
-          date: s.last_active,
+          date:  s.last_active,
         }));
       setSessions(mapped);
       localStorage.setItem('agrinas_chat_sessions', JSON.stringify(mapped));
@@ -158,17 +136,17 @@ function ChatPageInner({ userId }: { userId: string }) {
   const fetchHistory = async (sid: string) => {
     setIsHistoryLoading(true); setMessages([]);
     try {
-      const res = await fetch(`${CONFIG.HISTORY_URL}?session_id=${sid}&t=${Date.now()}`);
+      const res  = await fetch(`${CONFIG.HISTORY_URL}?session_id=${sid}&t=${Date.now()}`);
       if (!res.ok) return;
       const text = await res.text(); if (!text) return;
       let data: any; try { data = JSON.parse(text); } catch { return; }
-      const raw = Array.isArray(data) ? data : (data.data || data.json || []);
+      const raw  = Array.isArray(data) ? data : (data.data || data.json || []);
       setMessages(raw.map((item: any) => ({
-        id: item.id || Math.random().toString(),
-        content: item.content || '',
-        isUser: typeof item.isUser === 'boolean' ? item.isUser : item.role === 'user',
+        id:        item.id || Math.random().toString(),
+        content:   item.content || '',
+        isUser:    typeof item.isUser === 'boolean' ? item.isUser : item.role === 'user',
         timestamp: item.timestamp ? new Date(item.timestamp) : new Date(),
-        insights: !item.isUser ? parseInsights(item.content || '') : undefined,
+        insights:  !item.isUser ? parseInsights(item.content || '') : undefined,
       })));
     } catch (e) { console.error(e); }
     finally { setIsHistoryLoading(false); }
@@ -179,21 +157,17 @@ function ChatPageInner({ userId }: { userId: string }) {
     setSessions(prev => [s, ...prev.filter(x => x.id !== id)]);
   };
 
-  /* ── Message handling ── */
   const handleSendMessage = async (content: string) => {
     const reportIntent = parseReportIntent(content);
     if (reportIntent) {
       const userMsg: Message = { id: Date.now().toString(), content, isUser: true, timestamp: new Date() };
       setMessages(prev => [...prev, userMsg]);
-
       const aiMsg: Message = {
         id: (Date.now() + 1).toString(),
         content: `Saya akan membuka **Report Generator** untuk Anda. Silakan lengkapi konfigurasi dan klik Generate.\n\n> Laporan yang dihasilkan mencakup KPI, analisis risiko, dan rekomendasi tindakan berdasarkan data real-time.`,
-        isUser: false,
-        timestamp: new Date(),
+        isUser: false, timestamp: new Date(),
       };
       setMessages(prev => [...prev, aiMsg]);
-
       setReportInitial(reportIntent);
       setTimeout(() => setIsReportPanelOpen(true), 400);
       return;
@@ -258,10 +232,11 @@ function ChatPageInner({ userId }: { userId: string }) {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  const isEmpty = messages.length === 0 && !isHistoryLoading;
+
   return (
     <div className="flex h-screen w-full overflow-hidden bg-background">
 
-      {/* ── Sidebar ── */}
       <ChatSidebar
         sessions={sessions}
         currentSessionId={currentSessionId}
@@ -275,38 +250,59 @@ function ChatPageInner({ userId }: { userId: string }) {
         userId={userId}
       />
 
-      {/* ── Main content ── */}
-      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+      {/* ── Main area ── */}
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0 relative">
+
+        {/* Ambient mesh background — only on empty state */}
+        {isEmpty && (
+          <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden>
+            <div style={{
+              position: 'absolute', top: '-20%', left: '30%',
+              width: 600, height: 600, borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(16,185,129,0.06) 0%, transparent 70%)',
+              filter: 'blur(40px)',
+            }} />
+            <div style={{
+              position: 'absolute', bottom: '10%', right: '10%',
+              width: 400, height: 400, borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(59,130,246,0.04) 0%, transparent 70%)',
+              filter: 'blur(40px)',
+            }} />
+          </div>
+        )}
 
         {/* ── Header ── */}
-        <header className="shrink-0 h-14 flex items-center justify-between px-4 sm:px-6 bg-card/80 backdrop-blur-md border-b border-border z-20">
+        <header className="shrink-0 h-14 flex items-center justify-between px-4 sm:px-5 border-b border-border bg-background/90 backdrop-blur-xl z-20">
+
+          {/* Left */}
           <div className="flex items-center gap-3">
             <button
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="lg:hidden w-9 h-9 rounded-xl hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
-              aria-label="Open sidebar"
+              className="lg:hidden w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
             >
-              <Menu className="w-5 h-5" strokeWidth={1.8} />
+              <Menu className="w-4.5 h-4.5" strokeWidth={1.8} />
             </button>
+
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-primary flex items-center justify-center shadow-sm">
-                <Sparkles className="w-4 h-4 text-primary-foreground" />
+              {/* Logo mark */}
+              <div className="relative w-7 h-7 rounded-lg bg-primary flex items-center justify-center shadow-sm shadow-primary/30">
+                <Sparkles className="w-3.5 h-3.5 text-primary-foreground" strokeWidth={2.5} />
+                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-background" />
               </div>
-              <div className="hidden sm:block">
-                <div className="text-sm font-bold text-foreground tracking-tight leading-none">Agrinas Intelligence</div>
-                <div className="text-[10px] text-muted-foreground mt-0.5 leading-none font-medium">Enterprise Analytics Platform</div>
+              <div className="hidden sm:block leading-none">
+                <p className="text-[13px] font-bold text-foreground tracking-tight">Agrinas Intelligence</p>
+                <p className="text-[10px] text-muted-foreground/70 font-medium tracking-wide mt-0.5">Enterprise Analytics</p>
               </div>
             </div>
           </div>
 
           {/* Right controls */}
-          <div className="flex items-center gap-2">
-            {/* [FIX] Tombol Dashboard */}
+          <div className="flex items-center gap-1.5">
             <Link
               href="/dashboard"
-              className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border bg-muted text-muted-foreground border-border hover:bg-muted/80 hover:text-foreground transition-all text-xs font-semibold"
+              className="hidden sm:flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-semibold text-muted-foreground border border-border hover:bg-muted hover:text-foreground transition-all"
             >
-              <LayoutGrid className="w-4 h-4" />
+              <LayoutGrid className="w-3.5 h-3.5" />
               Dashboard
             </Link>
 
@@ -315,58 +311,72 @@ function ChatPageInner({ userId }: { userId: string }) {
             {/* Report button */}
             <button
               onClick={() => { setReportInitial(undefined); setIsReportPanelOpen(true); }}
-              className="relative w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200 border bg-muted text-muted-foreground border-border hover:bg-muted/80 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="relative w-8 h-8 rounded-lg flex items-center justify-center border border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
               title="Generate Laporan"
-              aria-label="Generate Laporan"
             >
-              <FileText className="w-4 h-4" strokeWidth={1.8} />
+              <FileText className="w-3.5 h-3.5" strokeWidth={1.8} />
             </button>
 
             <AlertBadge onClick={() => setIsAlertPanelOpen(true)} />
           </div>
         </header>
 
-        {/* ── Message area ── */}
-        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto">
+        {/* ── Message scroll area ── */}
+        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto scroll-smooth">
           <div className="max-w-3xl mx-auto w-full px-4 sm:px-6 py-8">
 
             {isHistoryLoading ? (
-              <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
-                <LoaderCircle className="w-7 h-7 text-primary animate-spin" strokeWidth={1.8} />
+              <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
+                <div className="relative">
+                  <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
+                    <LoaderCircle className="w-5 h-5 text-primary animate-spin" strokeWidth={1.8} />
+                  </div>
+                </div>
                 <p className="text-sm text-muted-foreground font-medium">Memuat percakapan...</p>
               </div>
 
-            ) : messages.length === 0 ? (
-              <div className="flex flex-col items-center min-h-[65vh] pt-10 animate-fade-up">
-                <div className="text-center mb-10 space-y-4 max-w-xl">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-primary/8 rounded-full border border-primary/15 mb-2">
-                    <Sparkles className="w-3.5 h-3.5 text-primary" strokeWidth={2} />
-                    <span className="text-xs font-semibold text-primary tracking-wide uppercase">AI-Powered Business Intelligence</span>
+            ) : isEmpty ? (
+              /* ── Empty / welcome state ── */
+              <div className="flex flex-col items-center min-h-[65vh] pt-8 animate-fade-up">
+                <div className="text-center mb-10 max-w-lg space-y-5">
+
+                  {/* Badge */}
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-primary/20 bg-primary/5 mb-1">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-primary" />
+                    </span>
+                    <span className="text-[11px] font-bold text-primary tracking-wide uppercase">AI-Powered Intelligence</span>
                   </div>
-                  <h2 className="text-[2.35rem] font-bold text-foreground tracking-tight leading-tight text-balance">
-                    Selamat datang di<br />
-                    <span className="text-primary">Agrinas Intelligence</span>
-                  </h2>
-                  <p className="text-muted-foreground text-[15px] max-w-sm mx-auto leading-relaxed text-balance">
-                    Analisis data operasional, produksi, dan keuangan perkebunan sawit dengan kecerdasan buatan.
-                  </p>
 
-                  <div className="flex gap-2">
-                    <Link
-                      href="/dashboard"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-card text-foreground text-sm font-semibold hover:bg-muted transition-colors"
+                  {/* Headline */}
+                  <div className="space-y-2">
+                    <h2 className="text-[2.4rem] font-extrabold tracking-tight leading-[1.1] text-foreground">
+                      Selamat datang di<br />
+                      <span className="text-primary">Agrinas Intelligence</span>
+                    </h2>
+                    <p className="text-[15px] text-muted-foreground leading-relaxed max-w-sm mx-auto">
+                      Analisis data operasional, produksi, dan keuangan perkebunan sawit dengan kecerdasan buatan.
+                    </p>
+                  </div>
+
+                  {/* CTA buttons */}
+                  <div className="flex gap-2.5 justify-center flex-wrap pt-1">
+                    <Button
+                      onClick={() => router.push('/dashboard')}
+                      variant="outline"
+                      className="h-9 px-4 text-sm font-semibold rounded-xl gap-2 border-border"
                     >
-                      <LayoutGrid className="w-4 h-4" />
+                      <LayoutGrid className="w-3.5 h-3.5" />
                       Buka Dashboard
-                    </Link>
-
-                    <button
+                    </Button>
+                    <Button
                       onClick={() => { setReportInitial(undefined); setIsReportPanelOpen(true); }}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary/10 border border-primary/20 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors"
+                      className="h-9 px-4 text-sm font-semibold rounded-xl gap-2 shadow-sm shadow-primary/30"
                     >
-                      <FileText className="w-4 h-4" />
-                      Laporan Instan
-                    </button>
+                      <FileText className="w-3.5 h-3.5" />
+                      Generate Laporan
+                    </Button>
                   </div>
                 </div>
 
@@ -374,27 +384,29 @@ function ChatPageInner({ userId }: { userId: string }) {
               </div>
 
             ) : (
-              <div className="space-y-5">
+              /* ── Messages ── */
+              <div className="space-y-6">
                 {messages.map(msg => (
                   <div key={msg.id}>
                     <ChatMessage content={msg.content} isUser={msg.isUser} timestamp={msg.timestamp} />
                     {msg.insights && msg.insights.data?.length > 0 && (
-                      <div className="ml-11 mt-2">
+                      <div className="ml-11 mt-3">
                         <DataInsights title={msg.insights.title} data={msg.insights.data} type={msg.insights.type} />
                       </div>
                     )}
                   </div>
                 ))}
 
+                {/* Typing indicator */}
                 {isLoading && (
-                  <div className="flex gap-3 items-start animate-msg-left">
-                    <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-sm ring-2 ring-primary/20">
-                      <Loader2 className="w-4 h-4 text-primary-foreground animate-spin" strokeWidth={2} />
+                  <div className="flex gap-3 items-start">
+                    <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-sm shadow-primary/25 ring-2 ring-primary/15">
+                      <Loader2 className="w-3.5 h-3.5 text-primary-foreground animate-spin" strokeWidth={2} />
                     </div>
                     <div className="flex items-center gap-1.5 h-9 px-4 bg-card border border-border rounded-2xl rounded-tl-sm shadow-sm">
-                      <span className="typing-dot text-muted-foreground" />
-                      <span className="typing-dot text-muted-foreground" />
-                      <span className="typing-dot text-muted-foreground" />
+                      <span className="typing-dot" />
+                      <span className="typing-dot" />
+                      <span className="typing-dot" />
                     </div>
                   </div>
                 )}
@@ -405,7 +417,7 @@ function ChatPageInner({ userId }: { userId: string }) {
         </div>
 
         {/* ── Input area ── */}
-        <div className="shrink-0 border-t border-border bg-background/80 backdrop-blur-md px-4 sm:px-6 py-4">
+        <div className="shrink-0 border-t border-border bg-background/90 backdrop-blur-xl px-4 sm:px-6 py-4">
           <ChatInput
             onSubmit={handleSendMessage}
             isLoading={isLoading}
@@ -414,27 +426,14 @@ function ChatPageInner({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {/* ── Side panels ── */}
+      {/* ── Panels ── */}
       <AlertToast />
-
-      <AlertPanel
-        isOpen={isAlertPanelOpen}
-        onClose={() => setIsAlertPanelOpen(false)}
-        userId={userId}
-        onSendMessage={handleSendMessage}
-      />
-
-      <ReportPanel
-        isOpen={isReportPanelOpen}
-        onClose={() => setIsReportPanelOpen(false)}
-        onSendMessage={handleSendMessage}
-        initialRequest={reportInitial}
-      />
+      <AlertPanel isOpen={isAlertPanelOpen} onClose={() => setIsAlertPanelOpen(false)} userId={userId} onSendMessage={handleSendMessage} />
+      <ReportPanel isOpen={isReportPanelOpen} onClose={() => setIsReportPanelOpen(false)} onSendMessage={handleSendMessage} initialRequest={reportInitial} />
     </div>
   );
 }
 
-/* ── Default export with providers ── */
 export default function ChatPage() {
   const [userId] = useState(() => {
     if (typeof window === 'undefined') return 'anonymous';

@@ -2,9 +2,10 @@ import { Sidebar } from "@/components/dashboard"
 import { Topbar } from "@/components/dashboard"
 import { ChatFab } from "@/components/dashboard/layout/chat-fab"
 
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-slate-50/50">
+    <div className="flex min-h-screen bg-background/50">
       <Sidebar />
 
       {/* [FIX] Ubah ml-60 (240px) menjadi ml-[260px]
