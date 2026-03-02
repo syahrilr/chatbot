@@ -5,10 +5,8 @@ export { Topbar }  from './layout/topbar'
 // Dashboard
 export { KPICard }   from './kpi-card'
 export { ChartCard } from './chart-card'
-export {
-  Badge, SeverityBadge, SourceTypeBadge,
-  MachineStatusDot, ProgressBar,
-  Skeleton, SkeletonCard, SkeletonTable,
+export {SeverityBadge, SourceTypeBadge,
+  MachineStatusDot, ProgressBar, SkeletonCard, SkeletonTable,
 } from './badges'
 
 // Charts

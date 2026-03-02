@@ -20,7 +20,7 @@ const SUGGESTIONS = [
     bg:   'rgba(16,185,129,0.08)',
   },
   {
-    text: 'Analisis Biaya Pupuk vs Ops',
+    text: 'Analisis Biaya Pupuk vs Ops Februari 2026',
     desc: 'Audit efisiensi budget kebun per region',
     icon: DollarSign,
     color: '#3b82f6',   // blue
@@ -34,7 +34,7 @@ const SUGGESTIONS = [
     bg:   'rgba(245,158,11,0.08)',
   },
   {
-    text: 'Efisiensi Alat Berat & BBM',
+    text: 'Efisiensi Alat Berat & BBM Estate Riau 7 hari terakhir',
     desc: 'Utilisasi excavator & armada truk',
     icon: Users,
     color: '#8b5cf6',   // violet
@@ -48,14 +48,14 @@ const SUGGESTIONS = [
     bg:   'rgba(239,68,68,0.08)',
   },
   {
-    text: 'Analisis Logistik & Antrean',
+    text: 'Analisis Logistik & Antrean region Riau',
     desc: 'Transportasi TBS & delay pabrik',
     icon: Truck,
     color: '#14b8a6',   // teal
     bg:   'rgba(20,184,166,0.08)',
   },
   {
-    text: 'Buat Alert: Produksi > 200T',
+    text: 'Alert: OER Kritis (< 20%)',
     desc: 'Atur threshold notifikasi otomatis',
     icon: Bell,
     color: '#a855f7',   // purple

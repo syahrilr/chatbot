@@ -69,10 +69,52 @@ export default function HarvestPage() {
         <>
           {/* KPIs */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            <KPICard icon="⚖️" label="Total Berat TBS"    color="green" value={fmtTon(total.kg / 1000)} unit="ton hari ini" />
-            <KPICard icon="🍇" label="Janjang Panen"      color="amber" value={fmtNumber(total.bunches)} unit="janjang" />
-            <KPICard icon="⏳" label="Restan (Tertinggal)" color="red"   value={fmtTon(restan)} unit="ton belum angkut" />
-            <KPICard icon="📍" label="Cakupan Panen"      color="blue"  value={fmtNumber(meta?.total ?? 0)} unit="blok aktif" />
+            <KPICard icon="⚖️" label="Total Berat TBS"     color="green"
+              value={fmtTon(total.kg / 1000)} unit="ton hari ini"
+              detail={{
+                description: 'Total berat tandan buah segar yang dipanen hari ini dari semua blok aktif.',
+                rows: [
+                  { label: 'Total Berat (ton)', value: fmtTon(total.kg / 1000), accent: 'green' },
+                  { label: 'Total Janjang',     value: fmtNumber(total.bunches) },
+                  { label: 'Avg Berat/Janjang', value: total.bunches > 0 ? `${((total.kg / 1000) / total.bunches * 1000).toFixed(1)} kg` : '—' },
+                ],
+                note: 'Berat TBS diukur dari hasil timbangan di TPH sebelum pengiriman ke PKS.',
+              }}
+            />
+            <KPICard icon="🍇" label="Janjang Panen"       color="amber"
+              value={fmtNumber(total.bunches)} unit="janjang"
+              detail={{
+                description: 'Total janjang buah yang berhasil dipanen dan dikumpulkan di TPH hari ini.',
+                rows: [
+                  { label: 'Total Janjang',     value: fmtNumber(total.bunches), accent: 'amber' },
+                  { label: 'Blok Aktif Panen',  value: fmtNumber(meta?.total ?? 0) },
+                  { label: 'Avg Janjang/Blok',  value: meta?.total ? fmtNumber(Math.round(total.bunches / meta.total)) : '—' },
+                ],
+                note: 'Jumlah janjang direkap dari laporan mandor setiap blok yang aktif panen.',
+              }}
+            />
+            <KPICard icon="⏳" label="Restan (Tertinggal)" color="red"
+              value={fmtTon(restan)} unit="ton belum angkut"
+              detail={{
+                description: 'Restan adalah TBS yang sudah dipanen tetapi belum diangkut ke PKS.',
+                rows: [
+                  { label: 'Restan (ton)',   value: fmtTon(restan), accent: restan > 10 ? 'red' : 'green' },
+                  { label: 'Status',         value: restan > 10 ? 'Perlu Tindakan' : 'Normal', accent: restan > 10 ? 'red' : 'green' },
+                ],
+                note: 'TBS yang tertinggal lebih dari 24 jam dapat menurunkan kualitas dan OER di PKS.',
+              }}
+            />
+            <KPICard icon="📍" label="Cakupan Panen"       color="blue"
+              value={fmtNumber(meta?.total ?? 0)} unit="blok aktif"
+              detail={{
+                description: 'Jumlah blok afdeling yang aktif melaksanakan panen hari ini.',
+                rows: [
+                  { label: 'Blok Aktif',  value: fmtNumber(meta?.total ?? 0), accent: 'blue' },
+                  { label: 'Total Blok',  value: fmtNumber(meta?.allBlocks ?? (meta?.total ?? 0)) },
+                ],
+                note: 'Cakupan panen mencerminkan rasio blok yang aktif terhadap total blok yang dijadwalkan.',
+              }}
+            />
           </div>
 
           {/* Restan alert */}

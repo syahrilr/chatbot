@@ -86,12 +86,56 @@ export default function WorkforcePage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <KPICard icon="👷" label="Total Karyawan"      color="green" value={fmtNumber(employees.length)} unit="tenaga kerja aktif" />
+        <KPICard icon="👷" label="Total Karyawan"      color="green"
+          value={fmtNumber(employees.length)} unit="tenaga kerja aktif"
+          detail={{
+            description: 'Total karyawan aktif yang terdaftar di seluruh estate dan unit operasional.',
+            rows: [
+              { label: 'Total Karyawan', value: fmtNumber(employees.length), accent: 'green' },
+              { label: 'Karyawan Tetap', value: fmtNumber(employees.filter((e: any) => e.employmentType === 'PERMANENT').length) },
+              { label: 'Kontrak/THL',    value: fmtNumber(employees.filter((e: any) => e.employmentType !== 'PERMANENT').length) },
+            ],
+            note: 'Data karyawan diperbarui secara real-time dari sistem HR.',
+          }}
+        />
         <KPICard icon="⚡" label="Output Produktivitas" color="amber"
           value={fmtNumber(Number(productivity?.totals?.outputAmount ?? 0), 0)}
-          unit={`unit kerja ${date.toLocaleDateString('id-ID', { month: 'short' })}`} />
-        <KPICard icon="🚜" label="Total Aset Alat"     color="blue"  value={fmtNumber(assetMeta?.summary?.total ?? 0)} unit="unit terdaftar" />
-        <KPICard icon="🔧" label="Dalam Perbaikan"     color="red"   value={fmtNumber(assetMeta?.summary?.maintenance ?? 0)} unit="aset maintenance" />
+          unit={`unit kerja ${date.toLocaleDateString('id-ID', { month: 'short' })}`}
+          detail={{
+            description: 'Total output kerja yang dihasilkan karyawan dalam periode ini, diukur per unit aktivitas.',
+            rows: [
+              { label: 'Total Output',     value: fmtNumber(Number(productivity?.totals?.outputAmount ?? 0), 0), accent: 'amber' },
+              { label: 'Total Man-Days',   value: fmtNumber(Number(productivity?.totals?.manDays ?? 0), 0) },
+              { label: 'Output/Man-Day',   value: productivity?.totals?.manDays ? (Number(productivity.totals.outputAmount) / Number(productivity.totals.manDays)).toFixed(1) : '—' },
+            ],
+            note: 'Produktivitas dihitung dari total output dibagi total hari kerja efektif.',
+          }}
+        />
+        <KPICard icon="🚜" label="Total Aset Alat"     color="blue"
+          value={fmtNumber(assetMeta?.summary?.total ?? 0)} unit="unit terdaftar"
+          detail={{
+            description: 'Total aset alat berat dan kendaraan operasional yang terdaftar.',
+            rows: [
+              { label: 'Total Aset',      value: fmtNumber(assetMeta?.summary?.total ?? 0), accent: 'blue' },
+              { label: 'Aktif/Operasi',   value: fmtNumber(assetMeta?.summary?.active ?? 0), accent: 'green' },
+              { label: 'Maintenance',     value: fmtNumber(assetMeta?.summary?.maintenance ?? 0), accent: 'amber' },
+              { label: 'Tidak Aktif',     value: fmtNumber(assetMeta?.summary?.inactive ?? 0), accent: 'red' },
+            ],
+            note: 'Utilisasi aset optimal apabila rasio aktif di atas 85% dari total armada.',
+          }}
+        />
+        <KPICard icon="🔧" label="Dalam Perbaikan"     color="red"
+          value={fmtNumber(assetMeta?.summary?.maintenance ?? 0)} unit="aset maintenance"
+          detail={{
+            description: 'Jumlah aset yang sedang dalam proses perbaikan atau maintenance rutin.',
+            rows: [
+              { label: 'Dalam Perbaikan', value: fmtNumber(assetMeta?.summary?.maintenance ?? 0), accent: assetMeta?.summary?.maintenance > 2 ? 'red' : 'amber' },
+              { label: 'Total Aset',      value: fmtNumber(assetMeta?.summary?.total ?? 0) },
+              { label: '% Maintenance',   value: assetMeta?.summary?.total ? `${((assetMeta.summary.maintenance / assetMeta.summary.total) * 100).toFixed(0)}%` : '—', accent: 'red' },
+            ],
+            note: 'Aset dalam maintenance yang melebihi 15% dari total perlu evaluasi jadwal perawatan.',
+          }}
+        />
       </div>
 
       {/* Charts */}
@@ -99,9 +143,9 @@ export default function WorkforcePage() {
         <ChartCard title={`Output per Aktivitas — ${monthLabel}`}
           subtitle="Volume kerja berdasarkan kategori aktivitas">
           {prodChart.length > 0
-            ? <div className="pt-2 h-72">
-                <BarChart data={prodChart} xKey="activity" height={272}
-                  bars={[{ key: 'output', label: 'Output', color: 'hsl(var(--primary))' }]} />
+            ? <div className="pt-2 h-80">
+                <BarChart data={prodChart} xKey="activity" height={320}
+                  bars={[{ key: 'output', label: 'Output', color: '#10b981' }]} />
               </div>
             : <div className="h-72 flex items-center justify-center text-muted-foreground text-sm italic">
                 Belum ada data produktivitas bulan ini

@@ -57,6 +57,7 @@ export function Topbar() {
 
       {/* Right controls */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <ThemeToggle />
 
         {/* Live indicator */}
         <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/8 border border-emerald-500/15">
@@ -78,22 +79,6 @@ export function Topbar() {
           </div>
         )}
 
-        {/* Notifications */}
-        <button className="relative flex items-center justify-center w-8 h-8 rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground transition-all">
-          <Bell className="w-3.5 h-3.5" />
-          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-red-500 border border-background" />
-        </button>
-
-        <ThemeToggle />
-
-        {/* AI Chat shortcut */}
-        <Link
-          href="/"
-          className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-border text-[12px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-all whitespace-nowrap"
-        >
-          <MessageSquareText className="w-3.5 h-3.5 shrink-0" />
-          <span className="hidden sm:inline">AI Chat</span>
-        </Link>
       </div>
     </header>
   )

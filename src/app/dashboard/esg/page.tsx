@@ -5,7 +5,7 @@ import { useEsgMetrics } from '@/hooks/use-dashboard'
 import { KPICard }   from '@/components/dashboard/kpi-card'
 import { ChartCard } from '@/components/dashboard/chart-card'
 import { SkeletonCard } from '@/components/dashboard/badges'
-import { LineChart } from '@/components/dashboard/charts/line-chart'
+import { AreaChart } from '@/components/dashboard/charts/line-chart'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -93,14 +93,55 @@ export default function EsgPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         <KPICard icon="🌱" label="TBS Certified RSPO" color="green"
           value={`${latestRspoVal.toFixed(1)}%`} unit="dari total volume"
-          trend={rspoTrend} trendLabel="vs bulan lalu" />
+          trend={rspoTrend} trendLabel="vs bulan lalu"
+          detail={{
+            description: 'Persentase TBS yang memiliki sertifikasi RSPO (Roundtable on Sustainable Palm Oil).',
+            rows: [
+              { label: 'RSPO Certified',   value: `${latestRspoVal.toFixed(1)}%`, accent: latestRspoVal >= 80 ? 'green' : latestRspoVal >= 50 ? 'amber' : 'red' },
+              { label: 'Target',           value: '100%', accent: 'blue' },
+              { label: 'Gap ke Target',    value: `${(100 - latestRspoVal).toFixed(1)}%`, accent: latestRspoVal >= 80 ? 'amber' : 'red' },
+            ],
+            note: 'Sertifikasi RSPO diperlukan untuk akses pasar CPO premium di Eropa dan Asia.',
+          }}
+        />
         <KPICard icon="💧" label="Avg Water Level" color={latestWaterVal < -40 ? 'red' : 'blue'}
-          value={`${latestWaterVal.toFixed(0)} cm`} unit="target > -40cm (Gambut)" />
+          value={`${latestWaterVal.toFixed(0)} cm`} unit="target > -40cm (Gambut)"
+          detail={{
+            description: 'Rata-rata muka air di lahan gambut. Level air yang terlalu rendah meningkatkan risiko kebakaran.',
+            rows: [
+              { label: 'Muka Air Saat Ini', value: `${latestWaterVal.toFixed(0)} cm`, accent: latestWaterVal < -40 ? 'red' : 'green' },
+              { label: 'Batas Aman',        value: '> -40 cm', accent: 'blue' },
+              { label: 'Status',            value: latestWaterVal < -40 ? 'Kritis 🚨' : 'Aman ✅', accent: latestWaterVal < -40 ? 'red' : 'green' },
+            ],
+            note: 'Peraturan gambut mengharuskan muka air minimal -40 cm dari permukaan lahan.',
+          }}
+        />
         <KPICard icon="⚠️" label="High Risk Metrics" color="red"
           value={fmtNumber(riskCounts['HIGH'] ?? 0)}
-          unit={`insiden ${date.toLocaleDateString('id-ID', { month: 'short' })}`} />
+          unit={`insiden ${date.toLocaleDateString('id-ID', { month: 'short' })}`}
+          detail={{
+            description: 'Jumlah indikator ESG yang masuk kategori risiko tinggi bulan ini.',
+            rows: [
+              { label: 'High Risk',  value: fmtNumber(riskCounts['HIGH']   ?? 0), accent: 'red'   },
+              { label: 'Medium',     value: fmtNumber(riskCounts['MEDIUM'] ?? 0), accent: 'amber' },
+              { label: 'Low Risk',   value: fmtNumber(riskCounts['LOW']    ?? 0), accent: 'green' },
+            ],
+            note: 'Indikator high risk memerlukan tindakan korektif segera dari manajemen.',
+          }}
+        />
         <KPICard icon="✅" label="Compliant Metrics" color="green"
-          value={fmtNumber(riskCounts['LOW'] ?? 0)} unit="indikator aman" />
+          value={fmtNumber(riskCounts['LOW'] ?? 0)} unit="indikator aman"
+          detail={{
+            description: 'Jumlah indikator ESG yang memenuhi standar dan dinyatakan aman (low risk).',
+            rows: [
+              { label: 'Compliant (Low)',  value: fmtNumber(riskCounts['LOW']    ?? 0), accent: 'green' },
+              { label: 'Medium Risk',      value: fmtNumber(riskCounts['MEDIUM'] ?? 0), accent: 'amber' },
+              { label: 'High Risk',        value: fmtNumber(riskCounts['HIGH']   ?? 0), accent: 'red'   },
+              { label: 'Total Indikator',  value: fmtNumber(Object.values(riskCounts).reduce((a: number, b: any) => a + Number(b), 0)) },
+            ],
+            note: 'Target: semua indikator berada di kategori low risk untuk mempertahankan sertifikasi.',
+          }}
+        />
       </div>
 
       {/* Charts */}
@@ -108,10 +149,10 @@ export default function EsgPage() {
         <ChartCard title="Tren Sertifikasi RSPO (12 Bulan)"
           subtitle="Persentase volume TBS bersertifikat"
           badge="Target: 100%" badgeVariant="green">
-          <div className="pt-2 h-72">
+          <div className="pt-2 h-80">
             {rspoChart.length > 0
-              ? <LineChart data={rspoChart} xKey="label" height={272}
-                  lines={[{ key: 'value', label: 'RSPO Certified %', color: 'hsl(var(--primary))' }]} />
+              ? <AreaChart data={rspoChart} xKey="label" height={320} fillOpacity={0.18}
+                  areas={[{ key: 'value', label: 'RSPO Certified %', color: '#10b981' }]} />
               : <EmptyState label="Tidak ada data tren" />}
           </div>
         </ChartCard>
@@ -119,10 +160,10 @@ export default function EsgPage() {
         <ChartCard title="Monitoring Tinggi Muka Air"
           subtitle="Rata-rata water level lahan gambut (cm)"
           badge="Kritis: < -40cm" badgeVariant="blue">
-          <div className="pt-2 h-72">
+          <div className="pt-2 h-80">
             {waterChart.length > 0
-              ? <LineChart data={waterChart} xKey="label" height={272}
-                  lines={[{ key: 'value', label: 'Water Level (cm)', color: '#0ea5e9' }]} />
+              ? <AreaChart data={waterChart} xKey="label" height={320} fillOpacity={0.15}
+                  areas={[{ key: 'value', label: 'Water Level (cm)', color: '#0ea5e9' }]} />
               : <EmptyState label="Tidak ada data tren" />}
           </div>
         </ChartCard>

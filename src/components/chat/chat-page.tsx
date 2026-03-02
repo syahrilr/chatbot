@@ -370,13 +370,6 @@ function ChatPageInner({ userId }: { userId: string }) {
                       <LayoutGrid className="w-3.5 h-3.5" />
                       Buka Dashboard
                     </Button>
-                    <Button
-                      onClick={() => { setReportInitial(undefined); setIsReportPanelOpen(true); }}
-                      className="h-9 px-4 text-sm font-semibold rounded-xl gap-2 shadow-sm shadow-primary/30"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      Generate Laporan
-                    </Button>
                   </div>
                 </div>
 

@@ -6,7 +6,7 @@ import { KPICard }   from '@/components/dashboard/kpi-card'
 import { ChartCard } from '@/components/dashboard/chart-card'
 import { SkeletonCard } from '@/components/dashboard/badges'
 import { BarChart, DonutChart } from '@/components/dashboard/charts/bar-chart'
-import { LineChart }  from '@/components/dashboard/charts/line-chart'
+import { LineChart, AreaChart } from '@/components/dashboard/charts/line-chart'
 import { Badge } from '@/components/ui/badge'
 import { cn, fmtCurrencyShort, fmtPercent, fmtMonthYear } from '@/lib/utils'
 import type { BudgetVarianceItem, CostAllocation } from '@/types'
@@ -102,15 +102,53 @@ export default function FinancePage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <KPICard icon="💰" label="Total Anggaran"  color="gold"
-          value={fmtCurrencyShort(grandPlanned)} unit={`Plan ${monthLabel}`} />
+        <KPICard icon="💰" label="Total Anggaran" color="gold"
+          value={fmtCurrencyShort(grandPlanned)} unit={`Plan ${monthLabel}`}
+          detail={{
+            description: 'Total anggaran yang direncanakan untuk seluruh estate pada periode ini.',
+            rows: [
+              { label: 'Total Plan',    value: fmtCurrencyShort(grandPlanned), accent: 'default' },
+              { label: 'Total Aktual',  value: fmtCurrencyShort(grandActual),  accent: overallVar > 5 ? 'red' : 'green' },
+              { label: 'Sisa Anggaran', value: fmtCurrencyShort(grandPlanned - grandActual), accent: grandPlanned - grandActual >= 0 ? 'green' : 'red' },
+            ],
+            note: 'Anggaran direncanakan di awal periode berdasarkan target produksi dan operasional.',
+          }}
+        />
         <KPICard icon="📊" label="Realisasi Aktual" color={overallVar > 5 ? 'red' : 'green'}
-          value={fmtCurrencyShort(grandActual)} unit="Absorbed" trend={overallVar} trendLabel="vs plan" />
+          value={fmtCurrencyShort(grandActual)} unit="Absorbed" trend={overallVar} trendLabel="vs plan"
+          detail={{
+            description: 'Total biaya yang sudah terserap (terealisasi) dari anggaran yang direncanakan.',
+            rows: [
+              { label: 'Realisasi',       value: fmtCurrencyShort(grandActual), accent: overallVar > 5 ? 'red' : 'green' },
+              { label: 'Serapan (%)',     value: grandPlanned ? `${((grandActual / grandPlanned) * 100).toFixed(1)}%` : '—', accent: overallVar > 5 ? 'red' : 'green' },
+              { label: 'Variance',        value: `${overallVar > 0 ? '+' : ''}${overallVar.toFixed(1)}%`, accent: overallVar > 5 ? 'red' : 'green' },
+            ],
+            note: 'Variance positif berarti realisasi melebihi anggaran (over budget).',
+          }}
+        />
         <KPICard icon="💵" label="Harga CPO Pasar" color="amber"
-          value={latestPrice ? `${(Number(latestPrice.priceIdr)/1000).toFixed(1)}K` : '—'} unit="IDR/kg" />
+          value={latestPrice ? `${(Number(latestPrice.priceIdr)/1000).toFixed(1)}K` : '—'} unit="IDR/kg"
+          detail={{
+            description: 'Harga pasar CPO terkini dalam Rupiah per kilogram.',
+            rows: [
+              { label: 'Harga CPO',      value: latestPrice ? `Rp ${Number(latestPrice.priceIdr).toLocaleString('id-ID')}/kg` : '—', accent: 'amber' },
+              { label: 'Tanggal Update', value: latestPrice?.date ?? '—' },
+            ],
+            note: 'Harga CPO mengacu pada Harga Patokan Petani (HPP) dan KPBN. Diperbarui berkala.',
+          }}
+        />
         <KPICard icon="📈" label="Variance Overall" color={overallVar > 0 ? 'red' : 'green'}
           value={`${overallVar > 0 ? '+' : ''}${overallVar.toFixed(1)}%`}
-          unit={overallVar > 0 ? 'Over Budget' : 'Under Budget'} />
+          unit={overallVar > 0 ? 'Over Budget' : 'Under Budget'}
+          detail={{
+            description: 'Selisih persentase antara realisasi biaya dan anggaran yang direncanakan.',
+            rows: [
+              { label: 'Variance',       value: `${overallVar > 0 ? '+' : ''}${overallVar.toFixed(1)}%`, accent: overallVar > 5 ? 'red' : overallVar > 0 ? 'amber' : 'green' },
+              { label: 'Status',         value: overallVar > 5 ? 'Over Budget 🚨' : overallVar > 0 ? 'Sedikit Over' : 'On Track ✅', accent: overallVar > 5 ? 'red' : overallVar > 0 ? 'amber' : 'green' },
+            ],
+            note: 'Variance di atas 5% memerlukan review dan tindakan korektif dari manajemen.',
+          }}
+        />
       </div>
 
       {/* Charts */}
@@ -120,9 +158,9 @@ export default function FinancePage() {
           badge={overallVar > 5 ? 'Over Budget' : 'On Track'}
           badgeVariant={overallVar > 5 ? 'red' : 'green'}
           className="lg:col-span-2">
-          <div className="h-72">
+          <div className="h-80">
             {budgetChart.length > 0
-              ? <BarChart data={budgetChart} xKey="name" height={268}
+              ? <BarChart data={budgetChart} xKey="name" height={320}
                   bars={[{ key: 'planned', label: 'Anggaran', color: '#94a3b8' }, { key: 'actual', label: 'Realisasi', color: '#0ea5e9' }]} />
               : <EmptyState label="Belum ada data anggaran untuk periode ini" />}
           </div>
@@ -161,9 +199,10 @@ export default function FinancePage() {
               {latestPrice ? `${(Number(latestPrice.priceIdr)/1000).toFixed(1)}K` : '—'}
             </div>
           }>
-          <div className="h-64">
-            <LineChart data={priceTrend} xKey="label" height={240}
-              lines={[{ key: 'price', label: 'Harga CPO (IDR rb/kg)', color: '#d97706' }]} />
+          <div className="h-80">
+            <AreaChart data={priceTrend} xKey="label" height={320}
+              fillOpacity={0.18}
+              areas={[{ key: 'price', label: 'Harga CPO (IDR rb/kg)', color: '#d97706' }]} />
           </div>
         </ChartCard>
       )}

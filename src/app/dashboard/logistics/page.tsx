@@ -99,10 +99,52 @@ export default function LogisticsPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <KPICard icon="🚛" label="Total Trip"         color="green" value={fmtNumber(summary?.trips?.total ?? 0)} unit="trip hari ini" />
-        <KPICard icon="⚖️" label="Total Kargo"        color="amber" value={fmtNumber(summary?.trips?.totalCargoTon ?? 0, 0)} unit="ton" />
-        <KPICard icon="⛽" label="Konsumsi BBM"       color="blue"  value={fmtNumber(summary?.trips?.totalFuelLiter ?? 0)} unit="liter" />
-        <KPICard icon="🚨" label="Kejadian Bottleneck" color="red"  value={fmtNumber(summary?.bottlenecks?.total ?? 0)} unit="insiden delay" />
+        <KPICard icon="🚛" label="Total Trip"          color="green"
+          value={fmtNumber(summary?.trips?.total ?? 0)} unit="trip hari ini"
+          detail={{
+            description: 'Total perjalanan pengiriman TBS dari estate ke PKS yang tercatat hari ini.',
+            rows: [
+              { label: 'Total Trip',         value: fmtNumber(summary?.trips?.total ?? 0), accent: 'green' },
+              { label: 'Trip Selesai',       value: fmtNumber(summary?.trips?.completed ?? 0), accent: 'green' },
+              { label: 'Trip Pending/Delay', value: fmtNumber((summary?.trips?.total ?? 0) - (summary?.trips?.completed ?? 0)), accent: 'amber' },
+            ],
+            note: 'Trip dihitung dari data surat jalan kendaraan yang masuk ke sistem timbangan.',
+          }}
+        />
+        <KPICard icon="⚖️" label="Total Kargo"         color="amber"
+          value={fmtNumber(summary?.trips?.totalCargoTon ?? 0, 0)} unit="ton"
+          detail={{
+            description: 'Total tonase TBS yang telah diangkut oleh seluruh armada kendaraan hari ini.',
+            rows: [
+              { label: 'Total Kargo',        value: `${fmtNumber(summary?.trips?.totalCargoTon ?? 0, 0)} ton`, accent: 'amber' },
+              { label: 'Rata-rata/Trip',     value: summary?.trips?.total ? `${((summary.trips.totalCargoTon ?? 0) / summary.trips.total).toFixed(1)} ton` : '—' },
+            ],
+            note: 'Kargo diukur dari net weight di timbangan PKS setelah pengurangan berat kendaraan.',
+          }}
+        />
+        <KPICard icon="⛽" label="Konsumsi BBM"        color="blue"
+          value={fmtNumber(summary?.trips?.totalFuelLiter ?? 0)} unit="liter"
+          detail={{
+            description: 'Total konsumsi bahan bakar kendaraan angkut TBS hari ini.',
+            rows: [
+              { label: 'Total BBM',          value: `${fmtNumber(summary?.trips?.totalFuelLiter ?? 0)} L`, accent: 'blue' },
+              { label: 'Efisiensi/Trip',     value: summary?.trips?.total ? `${((summary.trips.totalFuelLiter ?? 0) / summary.trips.total).toFixed(1)} L/trip` : '—' },
+            ],
+            note: 'Konsumsi BBM dipantau untuk efisiensi biaya operasional logistik.',
+          }}
+        />
+        <KPICard icon="🚨" label="Kejadian Bottleneck"  color="red"
+          value={fmtNumber(summary?.bottlenecks?.total ?? 0)} unit="insiden delay"
+          detail={{
+            description: 'Jumlah kejadian bottleneck atau keterlambatan dalam rantai logistik hari ini.',
+            rows: [
+              { label: 'Total Bottleneck', value: fmtNumber(summary?.bottlenecks?.total ?? 0), accent: summary?.bottlenecks?.total > 0 ? 'red' : 'green' },
+              { label: 'Pabrik Antri',     value: fmtNumber(summary?.bottlenecks?.millQueue ?? 0), accent: 'amber' },
+              { label: 'Jalan Rusak',      value: fmtNumber(summary?.bottlenecks?.roadIssue ?? 0), accent: 'amber' },
+            ],
+            note: 'Bottleneck yang tidak segera ditangani dapat menyebabkan restan TBS meningkat.',
+          }}
+        />
       </div>
 
       {/* Charts */}
@@ -151,8 +193,8 @@ export default function LogisticsPage() {
 
           <ChartCard title="Lokasi Bottleneck Teratas" subtitle="Akumulasi waktu tunggu tertinggi">
             {bnChart.length > 0
-              ? <BarChart data={bnChart} xKey="name" height={190}
-                  bars={[{ key: 'delay', label: 'Delay (mnt)', color: '#ef4444' }]} />
+              ? <div className="pt-1 h-56"><BarChart data={bnChart} xKey="name" height={224}
+                  bars={[{ key: 'delay', label: 'Delay (mnt)', color: '#ef4444' }]} /></div>
               : <div className="h-48"><EmptyState label="Tidak ada data bottleneck" /></div>}
           </ChartCard>
         </div>

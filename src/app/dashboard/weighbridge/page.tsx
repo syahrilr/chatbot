@@ -95,14 +95,55 @@ export default function WeighbridgePage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <KPICard icon="🚛" label="Total Truk Masuk"  color="green"
-          value={fmtNumber(summary?.totalVehicles ?? 0)} unit="kendaraan" />
-        <KPICard icon="⚖️" label="Total Net Weight"  color="amber"
-          value={fmtNumber(summary?.totalNetWeightTon ?? 0, 1)} unit="ton TBS diterima" />
+        <KPICard icon="🚛" label="Total Truk Masuk"    color="green"
+          value={fmtNumber(summary?.totalVehicles ?? 0)} unit="kendaraan"
+          detail={{
+            description: 'Total kendaraan (truk) yang masuk ke timbangan PKS pada tanggal ini.',
+            rows: [
+              { label: 'Total Truk',       value: fmtNumber(summary?.totalVehicles ?? 0), accent: 'green' },
+              { label: 'Sumber Internal',  value: fmtNumber(bySource.INTERNAL?.count ?? 0) },
+              { label: 'Sumber Eksternal', value: fmtNumber(bySource.EXTERNAL?.count ?? 0) },
+            ],
+            note: 'Setiap truk dibuatkan ticket timbang saat masuk dan keluar PKS.',
+          }}
+        />
+        <KPICard icon="⚖️" label="Total Net Weight"    color="amber"
+          value={fmtNumber(summary?.totalNetWeightTon ?? 0, 1)} unit="ton TBS diterima"
+          detail={{
+            description: 'Total berat bersih TBS yang diterima PKS setelah dikurangi berat kendaraan.',
+            rows: [
+              { label: 'Total Net Weight', value: `${fmtNumber(summary?.totalNetWeightTon ?? 0, 1)} ton`, accent: 'amber' },
+              { label: 'Avg/Truk',         value: summary?.totalVehicles ? `${((summary.totalNetWeightTon ?? 0) / summary.totalVehicles).toFixed(1)} ton` : '—' },
+              { label: 'Internal (ton)',   value: fmtNumber(Number(bySource.INTERNAL?.totalKg ?? 0) / 1000, 1) },
+              { label: 'Eksternal (ton)',  value: fmtNumber(Number(bySource.EXTERNAL?.totalKg ?? 0) / 1000, 1) },
+            ],
+            note: 'Net weight = gross weight – tare weight (berat kosong kendaraan).',
+          }}
+        />
         <KPICard icon="🌿" label="Kontribusi Internal" color="blue"
-          value={`${((bySource.INTERNAL?.totalKg ?? 0) / totalKg * 100).toFixed(0)}%`} unit="dari total tonase" />
+          value={`${((bySource.INTERNAL?.totalKg ?? 0) / totalKg * 100).toFixed(0)}%`} unit="dari total tonase"
+          detail={{
+            description: 'Proporsi TBS yang berasal dari estate internal (milik perusahaan) vs eksternal.',
+            rows: [
+              { label: 'Internal (%)',  value: `${((bySource.INTERNAL?.totalKg ?? 0) / totalKg * 100).toFixed(1)}%`, accent: 'blue' },
+              { label: 'Eksternal (%)', value: `${((bySource.EXTERNAL?.totalKg ?? 0) / totalKg * 100).toFixed(1)}%` },
+              { label: 'Internal (ton)', value: `${fmtNumber(Number(bySource.INTERNAL?.totalKg ?? 0) / 1000, 1)} ton` },
+            ],
+            note: 'Kontribusi internal yang tinggi menunjukkan kemandirian pasokan bahan baku.',
+          }}
+        />
         <KPICard icon="📋" label="Avg Unripe (Mentah)" color={avgUnripe > 5 ? 'red' : 'green'}
-          value={`${avgUnripe.toFixed(2)}%`} unit="limit maks 5%" />
+          value={`${avgUnripe.toFixed(2)}%`} unit="limit maks 5%"
+          detail={{
+            description: 'Rata-rata persentase buah mentah (unripe) yang ditemukan dalam kiriman TBS hari ini.',
+            rows: [
+              { label: 'Avg Unripe',       value: `${avgUnripe.toFixed(2)}%`, accent: avgUnripe > 5 ? 'red' : 'green' },
+              { label: 'Status',           value: avgUnripe > 5 ? 'Di atas batas ⚠️' : 'Normal ✅', accent: avgUnripe > 5 ? 'red' : 'green' },
+              { label: 'Kiriman Bermasalah', value: `${badUnripeCount} truk`, accent: badUnripeCount > 0 ? 'red' : 'green' },
+            ],
+            note: 'Buah mentah menurunkan rendemen OER. Batas maksimal industri adalah 5%.',
+          }}
+        />
       </div>
 
       {/* Quality alert */}

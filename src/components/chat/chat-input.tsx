@@ -12,7 +12,6 @@ interface ChatInputProps {
 
 export function ChatInput({ onSubmit, isLoading, placeholder }: ChatInputProps) {
   const [input, setInput]     = useState('')
-  const [focused, setFocused] = useState(false)
   const textareaRef           = useRef<HTMLTextAreaElement>(null)
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -39,12 +38,9 @@ export function ChatInput({ onSubmit, isLoading, placeholder }: ChatInputProps) 
     <div className="w-full max-w-3xl mx-auto">
       <div
         className={cn(
-          'relative rounded-2xl border transition-all duration-200 bg-card',
-          focused && hasContent
-            ? 'border-primary/50 shadow-lg shadow-primary/8 ring-3 ring-primary/10'
-            : focused
-            ? 'border-border/80 shadow-md ring-2 ring-border/20'
-            : 'border-border shadow-sm hover:border-border/70',
+          'relative rounded-2xl border bg-card transition-all duration-200',
+          // Border tetap sama saat focused maupun tidak — tidak ada ring/shadow tambahan
+          'border-border shadow-sm hover:border-border/70',
           isLoading && 'opacity-75 pointer-events-none',
         )}
       >
@@ -54,16 +50,13 @@ export function ChatInput({ onSubmit, isLoading, placeholder }: ChatInputProps) 
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
           placeholder={placeholder || 'Tanyakan analisis kepada Agrinas AI...'}
           rows={1}
           disabled={isLoading}
           className={cn(
             'w-full px-5 pt-3.5 pb-14 bg-transparent resize-none',
             'text-[14px] text-foreground placeholder:text-muted-foreground/60',
-            'leading-relaxed font-medium scrollbar-hide',
-            'outline-none border-none ring-0 shadow-none focus:ring-0 focus:outline-none',
+            'leading-relaxed font-medium scrollbar-hide border-0 focus:ring-0 focus-visible:ring-0',
           )}
           style={{ minHeight: '52px', maxHeight: '200px', boxShadow: 'none' }}
         />
@@ -112,7 +105,6 @@ export function ChatInput({ onSubmit, isLoading, placeholder }: ChatInputProps) 
                   : 'bg-muted/80 text-muted-foreground/30 cursor-not-allowed',
               )}
             >
-              {/* Shimmer on hover */}
               {hasContent && !isLoading && (
                 <div className="absolute inset-0 bg-linear-to-tr from-white/20 to-transparent opacity-0 hover:opacity-100 transition-opacity" />
               )}

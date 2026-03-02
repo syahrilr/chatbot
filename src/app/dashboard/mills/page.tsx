@@ -45,6 +45,7 @@ export default function MillsPage() {
 
   const avgOer = mills.length > 0 ? totals.oer / mills.length : 0
 
+  // ✅ FIX: Use real hex colors — recharts cannot parse 'hsl(var(--primary)/0.4)'
   const comparisonData = mills.map(m => ({
     name: m.mill.code,
     cpo:  Number(m.production.cpoProducedTon),
@@ -99,10 +100,60 @@ export default function MillsPage() {
 
       {/* ── KPIs ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KPICard icon="🏭" label="TBS Diolah"     color="green" value={fmtTon(totals.tbs)} unit="ton hari ini" />
-        <KPICard icon="🛢️" label="Produksi CPO"   color="amber" value={fmtTon(totals.cpo)} unit="ton produced" />
-        <KPICard icon="📐" label="Rata-rata OER"  color="blue"  value={fmtPercent(avgOer)} unit="rendemen" />
-        <KPICard icon="⏱️" label="Total Downtime" color="red"   value={`${fmtNumber(totals.downHrs, 1)} Jam`} unit="akumulasi stop" />
+        <KPICard icon="🏭" label="TBS Diolah" color="green"
+          value={fmtTon(totals.tbs)} unit="ton hari ini"
+          detail={{
+            description: 'Total tandan buah segar (TBS) yang masuk dan diproses di seluruh PKS hari ini.',
+            rows: mills.map(m => ({
+              label:  m.mill.name,
+              value:  `${fmtNumber(Number(m.production.tbsProcessedTon), 0)} ton`,
+              accent: 'green' as const,
+            })),
+            note: 'TBS diolah mencerminkan kapasitas operasional aktual pabrik pada hari ini.',
+          }}
+        />
+        <KPICard icon="🛢️" label="Produksi CPO" color="amber"
+          value={fmtTon(totals.cpo)} unit="ton produced"
+          detail={{
+            description: 'Total Crude Palm Oil (CPO) yang berhasil diproduksi seluruh PKS hari ini.',
+            rows: mills.map(m => ({
+              label:  m.mill.name,
+              value:  `${fmtNumber(Number(m.production.cpoProducedTon), 0)} ton`,
+              accent: 'amber' as const,
+            })),
+            note: 'Volume CPO dipengaruhi oleh kualitas TBS dan performa mesin press.',
+          }}
+        />
+        <KPICard icon="📐" label="Rata-rata OER" color="blue"
+          value={fmtPercent(avgOer)} unit="rendemen"
+          detail={{
+            description: 'Oil Extraction Rate rata-rata dari semua PKS — target industri 21–23%.',
+            rows: [
+              ...mills.map(m => ({
+                label:  m.mill.name,
+                value:  fmtPercent(Number(m.production.avgOerPercent)),
+                accent: (Number(m.production.avgOerPercent) >= 21 ? 'green' : 'red') as 'green' | 'red',
+              })),
+              { label: 'Target OER', value: '21.50%', accent: 'blue' as const },
+            ],
+            note: 'OER di bawah 21% perlu penanganan segera pada proses sterilisasi dan pressing.',
+          }}
+        />
+        <KPICard icon="⏱️" label="Total Downtime" color="red"
+          value={`${fmtNumber(totals.downHrs, 1)} Jam`} unit="akumulasi stop"
+          detail={{
+            description: 'Akumulasi total jam berhenti mesin di semua PKS. Downtime berdampak langsung pada output CPO.',
+            rows: [
+              ...mills.map(m => ({
+                label:  m.mill.name,
+                value:  `${Number(m.downtime.totalHours).toFixed(1)} jam`,
+                accent: (Number(m.downtime.totalHours) > 2 ? 'red' : 'green') as 'red' | 'green',
+              })),
+              { label: 'Total Downtime', value: `${fmtNumber(totals.downHrs, 1)} jam`, accent: 'red' as const },
+            ],
+            note: 'Target downtime harian adalah di bawah 1 jam per PKS untuk menjaga efisiensi produksi.',
+          }}
+        />
       </div>
 
       {/* ── Trend + Machine Status ── */}
@@ -114,12 +165,12 @@ export default function MillsPage() {
           badgeVariant="green"
           className="xl:col-span-2"
         >
-          <div className="pt-2 h-64 sm:h-72">
+          <div className="pt-2 h-72">
             <LineChart
               data={trendData}
               xKey="day"
               yAxisRight
-              height={undefined}
+              height={450}
               lines={[
                 { key: 'oer', label: 'OER (%)', color: '#f59e0b', yAxisId: 'left'  },
                 { key: 'ffa', label: 'FFA (%)', color: '#ef4444', yAxisId: 'right' },
@@ -172,14 +223,21 @@ export default function MillsPage() {
 
       {/* ── Output Comparison ── */}
       {comparisonData.length > 0 && (
-        <ChartCard title="Perbandingan Output per PKS" subtitle={`TBS & CPO pada ${dateLabel}`}>
-          <div className="pt-2 h-56 sm:h-64">
+        <ChartCard
+          title="Perbandingan Output per PKS"
+          subtitle={`TBS & CPO pada ${dateLabel}`}
+          badge="Produksi"
+          badgeVariant="blue"
+        >
+          {/* ✅ FIX: colors as real hex — recharts cannot resolve CSS variable/opacity shorthand */}
+          <div className="pt-2 h-72">
             <BarChart
               data={comparisonData}
               xKey="name"
+              height={288}
               bars={[
-                { key: 'tbs', label: 'TBS (ton)', color: 'hsl(var(--primary)/0.4)' },
-                { key: 'cpo', label: 'CPO (ton)', color: 'hsl(var(--primary))' },
+                { key: 'tbs', label: 'TBS (ton)', color: '#6ee7b7' },  // emerald-300
+                { key: 'cpo', label: 'CPO (ton)', color: '#10b981' },  // emerald-500
               ]}
             />
           </div>
@@ -220,7 +278,7 @@ export default function MillsPage() {
                     {[
                       { label: 'Input TBS', value: fmtNumber(Number(m.production.tbsProcessedTon), 0), cls: 'bg-muted/60 border-border' },
                       { label: 'CPO Out',   value: fmtNumber(Number(m.production.cpoProducedTon), 0),  cls: 'bg-muted/60 border-border' },
-                      { label: 'Downtime',  value: `${Number(m.downtime.totalHours).toFixed(1)}h`, cls: 'bg-red-500/8 border-red-500/15', valueCls: 'text-red-500', labelCls: 'text-red-500/70' },
+                      { label: 'Downtime',  value: `${Number(m.downtime.totalHours).toFixed(1)}h`,     cls: 'bg-red-500/8 border-red-500/15', valueCls: 'text-red-500', labelCls: 'text-red-500/70' },
                     ].map(({ label, value, cls, valueCls = 'text-foreground', labelCls = 'text-muted-foreground' }) => (
                       <div key={label} className={`p-2 rounded-lg border ${cls}`}>
                         <div className={`text-[9px] sm:text-[10px] font-bold uppercase mb-1 ${labelCls}`}>{label}</div>

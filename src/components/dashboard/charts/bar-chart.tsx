@@ -1,45 +1,48 @@
 'use client'
 
 import {
-  BarChart as RechartsBarChart,
+  BarChart as ReBarChart,
   Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer,
   Cell,
+  ResponsiveContainer,
   PieChart,
   Pie,
-  Label,
+  Sector,
 } from 'recharts'
-import { useTheme } from 'next-themes'
+import { useState } from 'react'
 
-// ── Shared tooltip style ────────────────────────────────────────────────
-interface TooltipProps {
-  active?: boolean
-  payload?: { name: string; value: number; color: string }[]
-  label?: string
-}
+const AXIS_COLOR = '#94a3b8'
+const GRID_COLOR = '#e2e8f0'
 
-function ChartTooltip({ active, payload, label }: TooltipProps) {
+// ── Shared Custom Tooltip ─────────────────────────────────────
+const CustomTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-xl border border-border bg-popover px-3 py-2 shadow-xl text-xs min-w-30">
-      {label && (
-        <p className="font-semibold text-foreground mb-1.5 border-b border-border pb-1.5">{label}</p>
-      )}
-      {payload.map(entry => (
-        <div key={entry.name} className="flex items-center justify-between gap-4 py-0.5">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-sm shrink-0" style={{ backgroundColor: entry.color }} />
-            <span className="text-muted-foreground">{entry.name}</span>
+    <div style={{
+      background: 'var(--popover)', border: '1px solid var(--border)', borderRadius: 12,
+      padding: '10px 14px', boxShadow: '0 8px 24px -4px rgba(0,0,0,0.12)',
+      minWidth: 148, fontSize: 12,
+    }}>
+      <p style={{ color: 'var(--muted-foreground)', marginBottom: 8, fontWeight: 600 }}>{label}</p>
+      {payload.map((item: any, i: number) => (
+        <div key={i} style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          gap: 16, marginTop: i > 0 ? 4 : 0,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{
+              width: 8, height: 8, borderRadius: 2,
+              backgroundColor: item.fill ?? item.color, display: 'inline-block',
+            }} />
+            <span style={{ color: 'var(--muted-foreground)' }}>{item.name}</span>
           </div>
-          <span className="font-mono font-bold text-foreground">
-            {typeof entry.value === 'number'
-              ? entry.value.toLocaleString('id-ID', { maximumFractionDigits: 2 })
-              : entry.value}
+          <span style={{ color: 'var(--foreground)', fontWeight: 700, fontFamily: 'var(--font-mono)' }}>
+            {typeof item.value === 'number' ? item.value.toLocaleString('id-ID') : item.value}
           </span>
         </div>
       ))}
@@ -47,211 +50,150 @@ function ChartTooltip({ active, payload, label }: TooltipProps) {
   )
 }
 
-// ── AXIS TICK ─────────────────────────────────────────────────────────
-function AxisTick({ x, y, payload, angle = 0 }: any) {
-  return (
-    <g transform={`translate(${x},${y})`}>
-      <text
-        x={0} y={0}
-        dy={angle !== 0 ? -4 : 4}
-        textAnchor={angle !== 0 ? 'end' : 'middle'}
-        fill="hsl(var(--muted-foreground))"
-        fontSize={10}
-        fontFamily="var(--font-mono, monospace)"
-        transform={angle ? `rotate(${angle})` : undefined}
-      >
-        {payload.value}
-      </text>
-    </g>
-  )
-}
-
-// ────────────────────────────────────────────────────────────────────────
-// BAR CHART
-// ────────────────────────────────────────────────────────────────────────
-interface BarDef {
-  key:    string
-  label:  string
-  color:  string
-  radius?: number
-}
-
+// ── Bar Chart ─────────────────────────────────────────────────
+interface DataBar { key: string; label: string; color: string }
 interface BarChartProps {
-  data:     Record<string, any>[]
-  xKey:     string
-  bars:     BarDef[]
-  height?:  number
-  /** Rotate X-axis labels if data is dense */
-  rotateX?: boolean
+  data:          Record<string, unknown>[]
+  bars:          DataBar[]
+  xKey:          string
+  height?:       number
+  stacked?:      boolean
+  tickFormat?:   (v: unknown) => string
+  colorByValue?: string
 }
 
-export function BarChart({ data, xKey, bars, height = 260, rotateX = false }: BarChartProps) {
-  // Auto-rotate when there are many items
-  const shouldRotate = rotateX || data.length > 6
-
+export function BarChart({
+  data, bars, xKey, height = 280, stacked, tickFormat, colorByValue,
+}: BarChartProps) {
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <RechartsBarChart
+      <ReBarChart
         data={data}
-        margin={{ top: 4, right: 8, left: 0, bottom: shouldRotate ? 32 : 8 }}
-        barCategoryGap="30%"
+        // ✅ FIX: bottom ≥ 32 gives X-axis labels room — was 0 before, causing clipping
+        margin={{ top: 8, right: 16, bottom: 32, left: 0 }}
         barGap={4}
+        barCategoryGap="30%"
       >
-        <CartesianGrid
-          strokeDasharray="3 3"
-          stroke="hsl(var(--border))"
-          vertical={false}
-          opacity={0.6}
-        />
+        <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} vertical={false} opacity={0.45} />
+
         <XAxis
           dataKey={xKey}
-          tick={shouldRotate
-            ? (props) => <AxisTick {...props} angle={-35} />
-            : { fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+          tick={{ fill: AXIS_COLOR, fontSize: 11, fontFamily: 'var(--font-mono)' }}
           tickLine={false}
-          axisLine={{ stroke: 'hsl(var(--border))', strokeOpacity: 0.5 }}
+          axisLine={{ stroke: GRID_COLOR }}
+          tickFormatter={tickFormat}
           interval={0}
+          dy={6}         // shift label down 6px from tick
         />
+
         <YAxis
-          tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))', fontFamily: 'var(--font-mono)' }}
+          tick={{ fill: AXIS_COLOR, fontSize: 10, fontFamily: 'var(--font-mono)' }}
           tickLine={false}
           axisLine={false}
           width={44}
-          tickFormatter={v =>
-            v >= 1_000_000 ? `${(v/1_000_000).toFixed(1)}M`
-            : v >= 1_000 ? `${(v/1_000).toFixed(0)}K`
-            : v.toLocaleString('id-ID')
-          }
         />
-        <Tooltip content={<ChartTooltip />} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.5 }} />
+
+        <Tooltip cursor={{ fill: 'var(--muted)', opacity: 0.2 }} content={<CustomTooltip />} />
+
         {bars.length > 1 && (
-          <Legend
-            wrapperStyle={{
-              fontSize: 11,
-              fontFamily: 'var(--font-mono)',
-              paddingTop: 12,
-              color: 'hsl(var(--muted-foreground))',
-            }}
-            iconType="square"
-            iconSize={8}
-          />
+          <Legend wrapperStyle={{
+            fontSize: 11, fontFamily: 'var(--font-mono)', color: AXIS_COLOR, paddingTop: 10,
+          }} />
         )}
-        {bars.map(bar => (
+
+        {bars.map((b) => (
           <Bar
-            key={bar.key}
-            dataKey={bar.key}
-            name={bar.label}
-            fill={bar.color}
-            radius={[bar.radius ?? 4, bar.radius ?? 4, 0, 0]}
-            maxBarSize={48}
-          />
+            key={b.key}
+            dataKey={b.key}
+            name={b.label}
+            fill={b.color || '#10b981'}
+            radius={[5, 5, 0, 0]}
+            stackId={stacked ? 'a' : undefined}
+            maxBarSize={56}
+            isAnimationActive
+            animationDuration={400}
+            animationBegin={0}
+          >
+            {colorByValue === b.key &&
+              data.map((entry, idx) => {
+                const v    = Number(entry[colorByValue] ?? 0)
+                const fill = v >= 2.5 ? '#10b981' : v >= 2.0 ? '#f59e0b' : '#ef4444'
+                return <Cell key={idx} fill={fill} />
+              })}
+          </Bar>
         ))}
-      </RechartsBarChart>
+      </ReBarChart>
     </ResponsiveContainer>
   )
 }
 
-// ────────────────────────────────────────────────────────────────────────
-// DONUT CHART
-// ────────────────────────────────────────────────────────────────────────
-interface DonutItem {
-  name:  string
-  value: number
-  color: string
-}
-
+// ── Donut Chart ───────────────────────────────────────────────
+interface DonutSlice { name: string; value: number; color: string }
 interface DonutChartProps {
-  data:       DonutItem[]
-  height?:    number
-  innerLabel: string
-  innerSub?:  string
+  data:        DonutSlice[]
+  height?:     number
+  innerLabel?: string
+  innerSub?:   string
+  showLegend?: boolean
 }
 
-export function DonutChart({ data, height = 200, innerLabel, innerSub }: DonutChartProps) {
-  const total = data.reduce((s, d) => s + d.value, 0)
+const renderActiveShape = (props: any) => {
+  const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props
+  return (
+    <g>
+      <Sector cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={outerRadius + 7}
+        startAngle={startAngle} endAngle={endAngle} fill={fill} />
+      <Sector cx={cx} cy={cy} startAngle={startAngle} endAngle={endAngle}
+        innerRadius={innerRadius - 3} outerRadius={innerRadius} fill={fill} fillOpacity={0.22} />
+    </g>
+  )
+}
 
+export function DonutChart({ data, height = 200, innerLabel, innerSub, showLegend = false }: DonutChartProps) {
+  const [activeIdx, setActiveIdx] = useState<number | undefined>()
   return (
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
         <Pie
           data={data}
-          cx="50%"
-          cy="50%"
-          innerRadius="60%"
-          outerRadius="82%"
-          paddingAngle={data.length > 1 ? 2 : 0}
+          cx="50%" cy="50%"
+          innerRadius={62} outerRadius={84}
+          paddingAngle={3}
           dataKey="value"
-          startAngle={90}
-          endAngle={-270}
-          strokeWidth={0}
+          activeIndex={activeIdx}
+          activeShape={renderActiveShape}
+          onMouseEnter={(_, idx) => setActiveIdx(idx)}
+          onMouseLeave={() => setActiveIdx(undefined)}
+          isAnimationActive
+          stroke="none"
         >
-          {data.map((entry, index) => (
-            <Cell key={index} fill={entry.color} opacity={0.9} />
+          {data.map((entry, idx) => (
+            <Cell key={`cell-${idx}`} fill={entry.color} strokeWidth={0} style={{ outline: 'none' }} />
           ))}
-          <Label
-            content={({ viewBox }) => {
-              if (!viewBox || !('cx' in viewBox) || !('cy' in viewBox)) return null
-              const { cx, cy } = viewBox as { cx: number; cy: number }
-              return (
-                <g>
-                  <text
-                    x={cx} y={cy - 6}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fill="hsl(var(--foreground))"
-                    fontSize={18}
-                    fontWeight={800}
-                    fontFamily="var(--font-heading, sans-serif)"
-                  >
-                    {innerLabel}
-                  </text>
-                  {innerSub && (
-                    <text
-                      x={cx} y={cy + 14}
-                      textAnchor="middle"
-                      dominantBaseline="middle"
-                      fill="hsl(var(--muted-foreground))"
-                      fontSize={10}
-                      fontFamily="var(--font-mono, monospace)"
-                      fontWeight={500}
-                    >
-                      {innerSub}
-                    </text>
-                  )}
-                </g>
-              )
-            }}
-          />
         </Pie>
-        <Tooltip
-          content={({ active, payload }) => {
-            if (!active || !payload?.length) return null
-            const d = payload[0]
 
-            // FIX: Validasi d.value menjadi number
-            const val = typeof d.value === 'number' ? d.value : 0
-            const pct = total > 0 ? ((val / total) * 100).toFixed(1) : '0'
+        <Tooltip content={<CustomTooltip />} />
 
-            return (
-              <div className="rounded-xl border border-border bg-popover px-3 py-2 shadow-xl text-xs">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: d.payload.color }} />
-                  <span className="font-semibold text-foreground">{d.name}</span>
-                </div>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-muted-foreground">Nilai</span>
-                  <span className="font-mono font-bold text-foreground">
-                    {val.toLocaleString('id-ID')}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-muted-foreground">Share</span>
-                  <span className="font-mono font-bold text-foreground">{pct}%</span>
-                </div>
-              </div>
-            )
-          }}
-        />
+        {showLegend && (
+          <Legend layout="vertical" align="right" verticalAlign="middle"
+            iconType="circle" iconSize={8}
+            wrapperStyle={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: AXIS_COLOR }} />
+        )}
+
+        {innerLabel && (
+          <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle">
+            <tspan x="50%" dy="-0.5em" fill="var(--foreground)" fontSize={20} fontWeight="800"
+              style={{ fontFamily: 'var(--font-display)' }}>
+              {innerLabel}
+            </tspan>
+            {innerSub && (
+              <tspan x="50%" dy="1.6em" fill={AXIS_COLOR} fontSize={10}
+                style={{ textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--font-mono)' }}>
+                {innerSub}
+              </tspan>
+            )}
+          </text>
+        )}
       </PieChart>
     </ResponsiveContainer>
   )
